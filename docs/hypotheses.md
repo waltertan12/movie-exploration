@@ -15,3 +15,7 @@ is closer than mismatched pairs of the same films. Needs compare mode. Rule in `
 vocabulary, the path follows subject matter, not story shape. *Avatar* and *Dances with Wolves* are the key pair:
 similar plot, different world.
 **Verdict:** open. That pair ranks 4 of 210, but it is one pair. Details: `results/similar-films.md`.
+
+**H4. Films known to be similar have the same path shape, whatever the content.** Rule: `plan.md`, step 4.
+
+**H5. What similar films share is overall subject and voice, not the path.** Rule: `plan.md`, step 4.

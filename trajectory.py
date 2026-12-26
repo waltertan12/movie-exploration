@@ -14,8 +14,8 @@ ROOT = Path(__file__).resolve().parent
 CACHE = ROOT / "cache"
 
 
-def prepare(name: str, a) -> tuple[dict, np.ndarray]:
-    """Everything about one movie that does not depend on the others: page text and centered vectors."""
+def prepare(name: str, a) -> tuple[dict, np.ndarray, np.ndarray]:
+    """Everything about one movie that does not depend on the others: page text centered vectors, and the mean that was removed."""
     movie = load.load(name)
     chunks = core.chunk(movie.segments, a.chunk_words)
     if len(chunks) < 10:
@@ -32,15 +32,15 @@ def prepare(name: str, a) -> tuple[dict, np.ndarray]:
         x = core.unit(np.random.default_rng(len(text)).normal(size=(len(chunks), 768)).cumsum(0))
     else:
         x = embed.embed(masked, CACHE / "vectors")
-    x = core.center(x)
+    mean, x = x.mean(0), core.center(x)
     order = np.random.default_rng(0).permutation(len(x))
     return dict(title=re.sub(r"_(\d{4})$", r" (\1)", movie.title), source=movie.source, pct=[c.pct for c in chunks],
                 heading=[c.heading for c in chunks], snippet=[c.text[:200] for c in chunks], order=order.tolist(),
-                speed=core.speed(x).tolist(), speed_shuffled=core.speed(x[order]).tolist()), x
+                speed=core.speed(x).tolist(), speed_shuffled=core.speed(x[order]).tolist()), x, mean
 
 
 def build(names: list[str], a) -> Path:
-    movies, xs = zip(*(prepare(n, a) for n in names))
+    movies, xs, _ = zip(*(prepare(n, a) for n in names))
     if len({m["title"] for m in movies}) < len(movies):
         raise ValueError("The same movie is listed twice.")
     coords, var = core.pca(xs)
@@ -49,7 +49,8 @@ def build(names: list[str], a) -> Path:
         if a.synthetic_vectors:
             m["verdict"]["text"] = "Layout check only. These vectors are a random walk that ignores the script, so no number here means anything."
     lines = [core.timeline(x, m["pct"], a.smooth) for m, x in zip(movies, xs)]
-    pairs = sorted(([i, j, *core.similarity(lines[i], lines[j])] for i, j in combinations(range(len(xs)), 2)), key=lambda r: -r[2])
+    pairs = sorted(([i, j, *core.similarity(lines[i], lines[j]), *core.shape_similarity(lines[i], lines[j]),
+                     (lines[i] * lines[j]).sum(1).round(3).tolist()] for i, j in combinations(range(len(xs)), 2)), key=lambda r: -r[2])
     name = a.out or ("compare_" if len(movies) > 1 else "") + "_vs_".join(m["title"] for m in movies)[:100]
     out = ROOT / "out" / (re.sub(r"[^\w-]+", "_", name).strip("_") + ("_SYNTHETIC" if a.synthetic_vectors else "") + ".html")
     out.parent.mkdir(exist_ok=True)
@@ -60,8 +61,8 @@ def build(names: list[str], a) -> Path:
         print(f"{m['title']}: {m['verdict']['text']}")
         for r in m["verdict"]["rows"]:
             print(f"  {r[0]}: real {r[1]:.4f}, shuffled {r[2]:.4f} [{r[3]:.4f}, {r[4]:.4f}], p = {r[5]:.3f}")
-    for k, (i, j, score, mean, high, p) in enumerate(pairs, 1):
-        print(f"{k:3}. similarity {score:+.3f} (slid in time {mean:+.3f}, 97.5% {high:+.3f}, p = {p:.2f})  {movies[i]['title']} / {movies[j]['title']}")
+    for k, (i, j, score, mean, high, p, shape, shape_p, _) in enumerate(pairs, 1):
+        print(f"{k:3}. similarity {score:+.3f} (slid in time {mean:+.3f}, 97.5% {high:+.3f}, p = {p:.2f}), shape {shape:+.3f} (p = {shape_p:.2f})  {movies[i]['title']} / {movies[j]['title']}")
     print(f"Wrote {out}")
     return out
 

@@ -1,4 +1,4 @@
-"""Do films known to be similar have similar paths? Rule and film list: docs/plan.md, step 3.
+"""Do films known to be similar have similar paths? Rule and film list: docs/plan.md, steps 3 and 4.
 
 Run: .venv/bin/python experiments/similar_films.py"""
 import argparse
@@ -25,15 +25,29 @@ def main():
     a = argparse.Namespace(chunk_words=200, smooth=SMOOTH, show_masking=False, synthetic_vectors=False, out="similar_films")
     names = list(dict.fromkeys(n for p in SIMILAR + SEQUELS + [CONTROL] for n in p))
     trajectory.build(names, a)
-    print("\n=== Rule from docs/plan.md ===")
     data = [trajectory.prepare(n, a) for n in names]
-    t = [core.timeline(x, m["pct"], SMOOTH) for m, x in data]
-    s = np.array([[(p * q).sum(1).mean() for q in t] for p in t])
+    t = [core.timeline(x, m["pct"], SMOOTH) for m, x, _ in data]
     at = {n: i for i, n in enumerate(names)}
-    ranked = sorted(combinations(range(len(t)), 2), key=lambda ij: -s[ij])
+    unit_mean = core.unit(np.stack([mean for _, _, mean in data]) - np.mean([mean for _, _, mean in data], axis=0))
+    shapes = [core.shape(p) for p in t]
+    report("PATH: same content at the same %", np.array([[(p * q).sum(1).mean() for q in t] for p in t]), at,
+           lambda i, j: core.similarity(t[i], t[j])[3])
+    report("SHAPE: leaves and returns at the same times, whatever the content", np.corrcoef(shapes), at,
+           lambda i, j: core.shape_similarity(t[i], t[j])[1])
+    report("WHOLE FILM: overall subject and voice, ignoring order", unit_mean @ unit_mean.T, at)
+
+
+def report(title, s, at, timing=None):
+    names = list(at)
+    ranked = sorted(combinations(range(len(s)), 2), key=lambda ij: -s[ij])
     rank = {frozenset(ij): k for k, ij in enumerate(ranked, 1)}
-    show = lambda p: f"{s[at[p[0]], at[p[1]]]:+.3f}  rank {rank[frozenset((at[p[0]], at[p[1]]))]:3} of {len(ranked)}  timing p = {core.similarity(t[at[p[0]]], t[at[p[1]]])[3]:.2f}  {p[0]} / {p[1]}"
-    print("Control:", show(CONTROL))
+
+    def show(p):
+        i, j = at[p[0]], at[p[1]]
+        tail = f"  timing p = {timing(i, j):.2f}" if timing else ""
+        return f"{s[i, j]:+.3f}  rank {rank[frozenset((i, j))]:3} of {len(ranked)}{tail}  {p[0]} / {p[1]}"
+
+    print(f"\n=== {title} ===\nControl: {show(CONTROL)}")
     keep = [i for n, i in at.items() if n != CONTROL[1]]  # the duplicate film stays out of the test
     rng = np.random.default_rng(0)
     for label, pairs in (("All listed", SIMILAR + SEQUELS), ("Similar", SIMILAR), ("Sequels", SEQUELS)):
@@ -41,9 +55,10 @@ def main():
         sub = s[np.ix_(keep, keep)]
         real = sub[ix[:, 0], ix[:, 1]].mean()
         null = np.array([sub[o[ix[:, 0]], o[ix[:, 1]]].mean() for o in (rng.permutation(len(keep)) for _ in range(10_000))])
-        print(f"\n{label}: mean {real:+.3f}, shuffled names {null.mean():+.3f}, p = {(1 + (null >= real).sum()) / 10_001:.4f}")
+        print(f"{label}: mean {real:+.3f}, shuffled names {null.mean():+.3f}, p = {(1 + (null >= real).sum()) / 10_001:.4f}")
         if label != "All listed":
             print("\n".join("  " + show(p) for p in pairs))
+    print("Closest pairs:", *(f"  {s[ij]:+.3f}  {names[ij[0]]} / {names[ij[1]]}" for ij in ranked[:12]), sep="\n")
 
 
 if __name__ == "__main__":

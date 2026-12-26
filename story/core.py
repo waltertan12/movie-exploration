@@ -95,3 +95,23 @@ def similarity(a: np.ndarray, b: np.ndarray) -> list[float]:
     score = lambda k: float((a * np.roll(b, k, axis=0)).sum(1).mean())
     real, null = score(0), np.array([score(k) for k in range(5, len(b) - 4)])
     return [real, float(null.mean()), float(np.quantile(null, 0.975)), float((1 + (null >= real).sum()) / (1 + len(null)))]
+
+
+def shape(t: np.ndarray, gap: int = 10) -> np.ndarray:
+    """Which moments of a timeline are near or far from each other, given how far apart in time they are.
+
+    Uses only distances inside one film, so it does not depend on what the text is about."""
+    d = np.linalg.norm(t[:, None] - t[None], axis=2)
+    out = np.full_like(d, np.nan)
+    for k in range(gap, len(t) - gap):
+        i = np.arange(len(t) - k)
+        out[i, i + k] = d[i, i + k] - d[i, i + k].mean()
+    return out[~np.isnan(out)]
+
+
+def shape_similarity(a: np.ndarray, b: np.ndarray) -> list[float]:
+    """Correlation of two shapes, and p against sliding one film round in time."""
+    sa = shape(a)
+    score = lambda k: float(np.corrcoef(sa, shape(np.roll(b, k, axis=0)))[0, 1])
+    real, null = score(0), np.array([score(k) for k in range(5, len(b) - 4)])
+    return [real, float((1 + (null >= real).sum()) / (1 + len(null)))]

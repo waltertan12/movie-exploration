@@ -34,3 +34,15 @@ Similarity of two films is the mean cosine between matching points, in the full 
 - **Timing, not only subject (H3).** Per pair, slide one film round in time. p < 0.05 means the match depends on timing.
   This replaces plain shuffling, which breaks up smooth paths and would make chance matches look too rare.
 - Star Wars IV / VII is judged by its rank among all pairs and by its timing p.
+
+## Step 4: shape and whole-film similarity (written 2026-12-26, before any result)
+Same films, pairs, smoothing and name-shuffling test as step 3. Two new scores:
+- **Shape (H4).** For each film, take the distance between every two moments of its own path. Remove the average
+  distance at each time gap, since every film drifts apart with time. Correlate these maps between two films, for
+  gaps of at least 10% of the story. This ignores what the text is about and asks if the path leaves and returns at the same times.
+  The control must rank first. H4 holds if the listed pairs beat shuffled names, p < 0.05.
+- **Whole film (H5).** Cosine between the films' mean vectors, after removing the mean of all films. This is what centering
+  throws away: setting, genre, voice, script format. H5: the six "similar" pairs beat shuffled names here, p < 0.05,
+  although they did not on the path score.
+Reading of same-director pairs (Goodfellas / Casino, Pulp Fiction / Jackie Brown, Sleepless in Seattle / You've Got Mail)
+is descriptive only. Three pairs cannot separate style from content.

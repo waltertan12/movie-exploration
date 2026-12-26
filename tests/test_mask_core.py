@@ -66,3 +66,14 @@ def test_similarity_finds_the_same_story_at_another_length():
     same, diff = core.similarity(t[0], t[1]), core.similarity(t[0], t[2])
     assert same[0] > 0.9 and same[3] < 0.05
     assert diff[0] < same[0] - 0.3
+
+
+def test_shape_ignores_content_but_not_timing():
+    """Turning the whole path to another direction in space keeps its shape and destroys content similarity."""
+    rng = np.random.default_rng(6)
+    x = core.center(rng.normal(size=(120, 32)).cumsum(0))
+    turn = np.linalg.qr(rng.normal(size=(32, 32)))[0]
+    pct = (np.arange(120) + 0.5) / 1.2
+    a, b, other = (core.timeline(v, pct, 2) for v in (x, x @ turn, core.center(rng.normal(size=(120, 32)).cumsum(0))))
+    assert core.shape_similarity(a, b)[0] > 0.99 and abs(core.similarity(a, b)[0]) < 0.5
+    assert core.shape_similarity(a, other)[0] < 0.7
