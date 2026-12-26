@@ -16,3 +16,10 @@ Append only.
 - Model access granted. *Pulp Fiction* differs from shuffled order on both checks (speed 1.18 against 1.42). Its vector cache works.
 - Compare mode built at Walter's request, with one shared PCA and a picker to overlay any two films.
 - 21 films compared. Control passed. Sequels match, similar films mostly do not: `results/similar-films.md`.
+
+## 2026-12-26, late: shape and whole-film similarity
+- Sequels match on content over time, similar films on shape: `results/shape-and-content.md`.
+- PC1 of the 21-film page is partly script format (r = -0.64 with dialogue share), not only story.
+- Process error: commit 2 of step 4 was made with one failing test. The test used random walks, which share a drift shape.
+  Real unrelated films do not. Test data fixed in the next commit, the score is unchanged.
+- Added plots E (components over time) and F (where two films match).

@@ -17,5 +17,7 @@ similar plot, different world.
 **Verdict:** open. That pair ranks 4 of 210, but it is one pair. Details: `results/similar-films.md`.
 
 **H4. Films known to be similar have the same path shape, whatever the content.** Rule: `plan.md`, step 4.
+**Verdict:** passes, carried by the similar pairs (p = 0.004). Sequels alone do not. Few pairs. `results/shape-and-content.md`.
 
 **H5. What similar films share is overall subject and voice, not the path.** Rule: `plan.md`, step 4.
+**Verdict:** passes for whole-film likeness (p = 0.0001). "Not the path" is only half right: they do share its shape (H4).

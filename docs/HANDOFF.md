@@ -7,5 +7,5 @@ _2026-12-26, evening. Overwrite when the state changes._
 **Missing:** `story_trajectory.py` (D-006). **To review:** the similarity score (D-005).
 
 ## Next, if Walter wants
-1. More plot-alike pairs from different worlds, to settle H3. Write the list in `plan.md` before the run.
-2. A plot of similarity along the story for two films. It would show where they match in the full space.
+1. Test H4 on new plot-alike pairs that were not used so far. Write the list in `plan.md` before the run.
+2. Separate director from genre: same director in different genres, and same genre with different directors.

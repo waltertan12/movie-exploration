@@ -2,8 +2,8 @@
 
 Draws a movie's story as a path through text-embedding space, on one interactive page you can open offline.
 
-First result: sequels follow similar paths, but most films that people merely call similar do not.
-See [docs/results/similar-films.md](docs/results/similar-films.md).
+First results on 21 films: sequels share content at the same points of the story. Films with a similar plot share the
+shape of the path instead. See [docs/results/shape-and-content.md](docs/results/shape-and-content.md).
 
 ## Setup
 
@@ -42,6 +42,9 @@ which this movie's chunks differ most. They have no fixed meaning: hover over bo
 - **D, speed.** Distance between neighbouring chunks, in the full space. A peak is an abrupt change, often a new scene.
   It is not a measure of excitement.
 
+- **E, path over time.** PC1, PC2 and PC3 one at a time, left to right through the story. The easiest plot to compare films in.
+- **F, where two films match** (compare pages). Similarity at each moment, in the full space. Hover to read both scenes.
+
 **Tick "Show shuffled order" before believing a shape.** Smoothing makes a smooth curve out of anything. The grey path
 is the same chunks in random order, smoothed and projected the same way. The page states whether the two differ.
 Even when they do, it only shows that neighbouring passages are alike, not that the story has an arc.
@@ -55,6 +58,8 @@ Clicking a point also shows what happens at the same % in the other films.
 
 The similarity table is a better guide than the picture, which shows only a small part of the variance. A pair page
 (`compare` with two films) explains more than a page of many films. Compare a score with its rank among all pairs, not with 1.
+"Similarity" asks if both films have similar content at the same %. "Shape similarity" ignores the content and asks if
+both films leave and return to earlier material at the same times.
 
 ## Files
 

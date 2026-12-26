@@ -266,7 +266,7 @@ function renderMatch(L, ax2, cs, cfg) {
   const part = (k, i) => `<b>${esc(M[k].title)}</b><br>${esc(M[k].heading[i])}<br>${wrap(M[k].snippet[i], 60)}`;
   const tr = [{ type: "scatter", mode: "lines", fill: "tozeroy", x, y, text: y.map((v, i) => `${p1(x[i])}% through story, similarity ${v.toFixed(2)}<br>${part(a, ia[i])}<br>${part(b, ib[i])}`), ...HOVER, meta: { m: a, at: ia }, line: { color: cs.fg2, width: 2 } }];
   if (sel) { const p = M[sel.m].pct[sel.i]; tr.push({ type: "scatter", mode: "lines", x: [p, p], y: [Math.min(0, ...y), Math.max(0, ...y)], hoverinfo: "skip", line: { color: cs.fg, width: 1.5, dash: "dot" } }); }
-  Plotly.react("plotF", tr, { ...L(), xaxis: ax2("% through story", { range: [0, 100] }), yaxis: ax2("Similarity") }, cfg);
+  Plotly.react("plotF", tr, { ...L(), hovermode: "x", hoverdistance: -1, xaxis: ax2("% through story", { range: [0, 100] }), yaxis: ax2("Similarity") }, cfg);
 }
 const span = as => { let lo = Infinity, hi = -Infinity; for (const a of as) for (const x of a) { if (x < lo) lo = x; if (x > hi) hi = x; } return hi - lo || 1; };
 function render() {
@@ -287,7 +287,7 @@ function render() {
   const sx = span(paths.map(p => p.real[0])), sy = span(paths.map(p => p.real[1])), big = Math.max(sx, sy);
   Plotly.react("plotC", pathTraces("C", paths, showCtl, cs), scene("% through story", { aspectmode: "manual", aspectratio: { x: sx / big, y: sy / big, z: 1 } }), cfg);
   Plotly.react("plotD", speedTraces(sigma, showCtl, cs), { ...L(), xaxis: ax2("% through story"), yaxis: ax2("Speed in embedding space", { rangemode: "tozero" }) }, cfg);
-  Plotly.react("plotE", timeTraces(paths, showCtl, cs), { ...L(), xaxis: ax2("% through story", { range: [0, 100], anchor: "y3" }),
+  Plotly.react("plotE", timeTraces(paths, showCtl, cs), { ...L(), hoverdistance: 80, xaxis: ax2("% through story", { range: [0, 100], anchor: "y3" }),
     yaxis: ax2(ax(0), { domain: [0.7, 1] }), yaxis2: ax2(ax(1), { domain: [0.35, 0.65] }), yaxis3: ax2(ax(2), { domain: [0, 0.3] }) }, cfg);
   if (multi) { renderMatch(L, ax2, cs, cfg); bind("plotF"); }
   for (const id of ["plotA", "plotB", "plotC", "plotD", "plotE"]) bind(id);
