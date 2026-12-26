@@ -45,12 +45,14 @@ def smooth(x: np.ndarray, sigma: float) -> np.ndarray:
     return (w / w.sum(1, keepdims=True)) @ x
 
 
-def pca(x: np.ndarray, k: int = 3):
-    """Fit on unsmoothed vectors, so chunk order cannot influence the axes. Returns coords, variance shares."""
-    x = x - x.mean(0)
-    _, s, vt = np.linalg.svd(x, full_matrices=False)
+def pca(xs: list[np.ndarray], k: int = 3):
+    """One set of axes for all movies, each movie weighted equally whatever its length.
+
+    Fitted on unsmoothed vectors, so chunk order cannot influence the axes. Returns coords per movie, variance shares."""
+    mu = np.mean([x.mean(0) for x in xs], axis=0)
+    _, s, vt = np.linalg.svd(np.vstack([(x - mu) / np.sqrt(len(x)) for x in xs]), full_matrices=False)
     vt = vt[:k] * np.sign(vt[np.arange(k), np.abs(vt[:k]).argmax(1)])[:, None]  # fixed sign, so reruns match
-    return x @ vt.T, (s**2 / (s**2).sum())[:k]
+    return [(x - mu) @ vt.T for x in xs], (s**2 / (s**2).sum())[:k]
 
 
 def speed(x: np.ndarray) -> np.ndarray:
@@ -58,10 +60,9 @@ def speed(x: np.ndarray) -> np.ndarray:
     return np.linalg.norm(np.diff(x, axis=0), axis=1)
 
 
-def order_test(x: np.ndarray, sigma: float, n: int = 1000, seed: int = 0) -> dict:
+def order_test(x: np.ndarray, xy: np.ndarray, sigma: float, n: int = 1000, seed: int = 0) -> dict:
     """Is the real order different from shuffled orders of the same chunks? Rule fixed before real data: both p < 0.01."""
     rng = np.random.default_rng(seed)
-    xy = pca(x)[0]
     spread = lambda c: smooth(c, sigma).var(0).sum() / c.var(0).sum()
     measures = [("Mean speed, no smoothing (full space)", lambda o: speed(x[o]).mean(), -1),
                 (f"Spread of the 3D path left after smoothing {sigma:g}", lambda o: spread(xy[o]), 1)]
@@ -79,3 +80,18 @@ def order_test(x: np.ndarray, sigma: float, n: int = 1000, seed: int = 0) -> dic
     else:
         text = "This path is no different from the same chunks in shuffled order. Do not read a story into its shape."
     return {"text": text, "rows": rows}
+
+
+def timeline(x: np.ndarray, pct, sigma: float, n: int = 100) -> np.ndarray:
+    """The smoothed path read off at n evenly spaced points of the story, as unit vectors."""
+    grid, sx = np.linspace(0, 100, n), smooth(x, sigma)
+    return unit(np.stack([np.interp(grid, pct, col) for col in sx.T], axis=1))
+
+
+def similarity(a: np.ndarray, b: np.ndarray) -> list[float]:
+    """Mean cosine of two timelines at the same % through the story, against sliding one film round in time.
+
+    Sliding keeps each path smooth, so the comparison is fair. Returns score, mean and 97.5% point of slides, p."""
+    score = lambda k: float((a * np.roll(b, k, axis=0)).sum(1).mean())
+    real, null = score(0), np.array([score(k) for k in range(5, len(b) - 4)])
+    return [real, float(null.mean()), float(np.quantile(null, 0.975)), float((1 + (null >= real).sum()) / (1 + len(null)))]

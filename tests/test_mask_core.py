@@ -35,12 +35,34 @@ def test_smoothing_commutes_with_projection():
     x = core.center(np.random.default_rng(1).normal(size=(40, 16)))
     vt = np.linalg.svd(x - x.mean(0), full_matrices=False)[2][:3]
     vt = vt * np.sign(vt[np.arange(3), np.abs(vt).argmax(1)])[:, None]
-    np.testing.assert_allclose(core.smooth(core.pca(x)[0], 2), (core.smooth(x, 2) - x.mean(0)) @ vt.T, atol=1e-9)
+    np.testing.assert_allclose(core.smooth(core.pca([x])[0][0], 2), (core.smooth(x, 2) - x.mean(0)) @ vt.T, atol=1e-9)
 
 
 def test_order_test_tells_noise_from_a_path():
     rng = np.random.default_rng(3)
     noise = core.center(rng.normal(size=(100, 32)))
     walk = core.center(rng.normal(size=(100, 32)).cumsum(0))
-    assert "no different" in core.order_test(noise, 2, n=300)["text"]
-    assert "on both checks" in core.order_test(walk, 2, n=300)["text"]
+    assert "no different" in core.order_test(noise, core.pca([noise])[0][0], 2, n=300)["text"]
+    assert "on both checks" in core.order_test(walk, core.pca([walk])[0][0], 2, n=300)["text"]
+
+
+def test_shared_pca_weights_movies_equally():
+    """Repeating every chunk of one movie makes it longer but must not move the shared axes."""
+    rng = np.random.default_rng(4)
+    a, b = core.center(rng.normal(size=(30, 12))), core.center(rng.normal(size=(40, 12)))
+    (one, _), v1 = core.pca([a, b])
+    (_, _), v2 = core.pca([np.repeat(a, 5, axis=0), b])
+    np.testing.assert_allclose(v1, v2)
+    np.testing.assert_allclose(one, core.pca([np.repeat(a, 5, axis=0), b])[0][0][::5], atol=1e-9)
+
+
+def test_similarity_finds_the_same_story_at_another_length():
+    rng = np.random.default_rng(5)
+    walk = rng.normal(size=(150, 32)).cumsum(0)
+    pct = lambda n: (np.arange(n) + 0.5) * 100 / n
+    full, half = core.center(walk), core.center(walk[::2])
+    other = core.center(rng.normal(size=(90, 32)).cumsum(0))
+    t = [core.timeline(x, pct(len(x)), 2) for x in (full, half, other)]
+    same, diff = core.similarity(t[0], t[1]), core.similarity(t[0], t[2])
+    assert same[0] > 0.9 and same[3] < 0.05
+    assert diff[0] < same[0] - 0.3

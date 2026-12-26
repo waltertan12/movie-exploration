@@ -16,9 +16,21 @@
 | Sleepless in Seattle_1993 / You've Got Mail_1998 | same director, leads and romance shape |
 | Pulp Fiction_1994 / Jackie Brown_1997 | same director, but only one is told out of order |
 
-## Proposed rule for step 3 (Walter to confirm, D-005)
-Resample each smoothed, centered path to 100 points by % through the story. Similarity of two films is the mean
-cosine between matching points, in the full space. Compare each listed pair with all mismatched pairs of these films.
-- The positive control must rank first. If not, the method is broken, so stop.
-- H2 holds if the listed pairs, without the control, have a higher mean than mismatched pairs (label permutation, p < 0.05).
-- Repeat with each film's time shuffled. If similarity does not drop, it comes from vocabulary, not order.
+Sequels, added 2026-12-26 at Walter's request, also before any comparison result:
+
+| pair |
+|---|
+| The Godfather_1972 / The Godfather Part II_1974 |
+| The Terminator_1984 / Terminator 2: Judgment Day_1991 |
+| Alien_1979 / Aliens_1986 |
+| Toy Story_1995 / Toy Story 3_2010 |
+
+## Rule for step 3 (fixed 2026-12-26, before any comparison result)
+Run `experiments/similar_films.py`. Resample each smoothed, centered path to 100 points by % through the story.
+Similarity of two films is the mean cosine between matching points, in the full space, at smoothing 2.
+- **Control.** Star Wars_1977 and Episode IV must rank first of all pairs. If not, the method is broken, so stop.
+- **H2** holds if the listed pairs, without the control, score higher on average than when film names are shuffled
+  among the paths (10,000 shuffles, p < 0.05). Similar pairs and sequels are also reported separately.
+- **Timing, not only subject (H3).** Per pair, slide one film round in time. p < 0.05 means the match depends on timing.
+  This replaces plain shuffling, which breaks up smooth paths and would make chance matches look too rare.
+- Star Wars IV / VII is judged by its rank among all pairs and by its timing p.

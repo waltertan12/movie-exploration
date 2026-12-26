@@ -3,23 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Story path</title>
+<title>Story paths</title>
+<meta name="claude:search" content="Interactive charts that draw film scripts as paths through text-embedding space. Pick films to overlay, rotate the 3D path, smooth it, compare it with a shuffled order, and hover or click a point to read the scene there. Four linked plots on a plain page.">
 <style>
 :root {
   color-scheme: light;
-  --bg: #ffffff; --fg: #191919; --fg2: #666666; --grid: #e4e4e4;
-  --series: #257de0; --control: #8a8a8a; --critical: #c42d2e;
+  --bg: #ffffff; --fg: #191919; --fg2: #666666; --grid: #e4e4e4; --control: #8a8a8a; --critical: #c42d2e;
+  --s0: #257de0; --s1: #f47230; --s2: #00b894; --s3: #f2a600; --s4: #ee7fac; --s5: #008a17; --s6: #6a4ce2; --s7: #ec4647;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --bg: #191919; --fg: #efefef; --fg2: #9c9c9c; --grid: #3a3a3a;
-    --series: #338ced; --control: #8c8c8c; --critical: #f0696a;
-  }
+:root:not([data-theme="light"]) {
+  color-scheme: dark;
+  --bg: #191919; --fg: #efefef; --fg2: #9c9c9c; --grid: #3a3a3a; --control: #8c8c8c; --critical: #f0696a;
+  --s0: #338ced; --s1: #e76624; --s2: #00a888; --s3: #d28e05; --s4: #e24d8b; --s5: #0aac23; --s6: #9887ef; --s7: #eb6263;
+}
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #191919; --fg: #efefef; --fg2: #9c9c9c; --grid: #3a3a3a; --control: #8c8c8c; --critical: #f0696a;
+  --s0: #338ced; --s1: #e76624; --s2: #00a888; --s3: #d28e05; --s4: #e24d8b; --s5: #0aac23; --s6: #9887ef; --s7: #eb6263;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, sans-serif; padding-bottom: 130px; }
-main { max-width: 1000px; margin: 0 auto; padding: 16px; }
+main { max-width: 1240px; margin: 0 auto; padding: 16px; }
 h1 { font-size: 1.5rem; margin: 0 0 4px; }
 h2 { font-size: 1rem; margin: 0 0 4px; }
 .meta, .note { color: var(--fg2); margin: 4px 0; }
@@ -29,7 +35,7 @@ h2 { font-size: 1rem; margin: 0 0 4px; }
 .controls label { display: flex; align-items: center; gap: 8px; }
 .controls input[type=range] { width: 200px; max-width: 50vw; }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.plot { height: 420px; }
+.plot { height: 460px; }
 section { min-width: 0; border-top: 1px solid var(--grid); padding-top: 8px; }
 table { border-collapse: collapse; font-size: 0.9rem; width: 100%; }
 th, td { text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--grid); }
@@ -37,8 +43,15 @@ th:first-child, td:first-child { text-align: left; }
 th { color: var(--fg2); font-weight: 600; }
 .tablewrap { overflow-x: auto; margin-top: 8px; }
 #reader { position: fixed; left: 0; right: 0; bottom: 0; height: 120px; overflow-y: auto; background: var(--bg); border-top: 1px solid var(--fg2); padding: 8px 16px; }
-#reader .inner { max-width: 1000px; margin: 0 auto; }
+#reader .inner { max-width: 1240px; margin: 0 auto; }
+#reader .inner { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 24px; }
 #reader b { display: block; }
+#legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 8px 0 16px; }
+#legend label { display: flex; align-items: center; gap: 6px; }
+.dot { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--fg2); flex: none; }
+select { font: inherit; max-width: 100%; background: var(--bg); color: var(--fg); }
+[hidden] { display: none !important; }
+summary { cursor: pointer; margin-top: 16px; }
 #reader .sub { color: var(--fg2); }
 @media (max-width: 760px) {
   .grid { grid-template-columns: 1fr; }
@@ -55,20 +68,27 @@ th { color: var(--fg2); font-weight: 600; }
   <p class="verdict" id="verdict"></p>
   <p class="note" id="variance"></p>
   <div class="controls">
+    <label class="multi">Overlay <select id="movieA"></select></label>
+    <label class="multi">with <select id="movieB"></select></label>
     <label>Smoothing, sigma in chunks
-      <input type="range" id="sigma" min="0" max="8" step="0.5" value="0">
-      <output id="sigmaOut">0</output></label>
+      <input type="range" id="sigma" min="0" max="8" step="0.5">
+      <output id="sigmaOut"></output></label>
     <label><input type="checkbox" id="shuffle"> Show shuffled order</label>
   </div>
+  <div id="legend" class="multi"></div>
   <div class="grid">
     <section><h2>A. Path on PC1 and PC2</h2><div class="plot" id="plotA"></div></section>
     <section><h2>B. Path on PC1, PC2 and PC3</h2><div class="plot" id="plotB"></div></section>
     <section><h2>C. PC1, PC2 and % through story</h2><div class="plot" id="plotC"></div></section>
     <section><h2>D. Speed between neighbouring chunks</h2><div class="plot" id="plotD"></div></section>
   </div>
-  <p class="note">Axis ranges refit to the smoothed points so the path stays readable at high smoothing. Zoom and camera stay where you put them. Grey is the shuffled control over the same axes.</p>
-  <div class="tablewrap"><table id="rows"></table></div>
-  <p class="note" id="foot"></p>
+  <p class="note">Axis ranges refit to the smoothed points. Zoom and camera stay where you put them. The shuffled control is the same chunks in random order, smoothed and projected the same way.</p>
+  <section class="multi"><h2>Path similarity</h2>
+    <p class="note" id="simNote"></p>
+    <div class="tablewrap"><table id="pairs"></table></div></section>
+  <section><h2>Real order against 1,000 shuffled orders</h2>
+    <div class="tablewrap"><table id="rows"></table></div></section>
+  <p class="note" id="foot">Click a point to read it. Arrow keys step to the previous or next chunk.</p>
 </main>
 <div id="reader"><div class="inner" id="readerInner"></div></div>
 
@@ -77,27 +97,12 @@ th { color: var(--fg2); font-weight: 600; }
 <script>
 "use strict";
 const D = JSON.parse(document.getElementById("data").textContent);
-const n = D.pct.length;
+const M = D.movies, multi = M.length > 1, MAX = 8;
 const $ = id => document.getElementById(id);
+const pc = x => (100 * x).toFixed(1) + "%", p1 = x => x.toFixed(1);
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
-// ---------- static text (textContent only) ----------
-document.title = D.title + " - story path";
-$("title").textContent = D.title;
-$("meta").textContent = `${D.source}. Model ${D.model}. ${D.n_chunks} chunks of ${D.chunk_words} words.`;
-$("synthetic").hidden = !D.synthetic;
-$("verdict").textContent = D.verdict.text;
-const v = D.var, pc = x => (100 * x).toFixed(1) + "%";
-$("variance").textContent = `Variance explained: PC1 + PC2 = ${pc(v[0] + v[1])}, PC1 + PC2 + PC3 = ${pc(v[0] + v[1] + v[2])}.`;
-{
-  const t = $("rows"), fmt = x => typeof x === "number" ? Number(x.toPrecision(3)).toString() : String(x);
-  const row = (cells, tag) => { const tr = t.insertRow(); cells.forEach(c => { const e = document.createElement(tag); e.textContent = c; tr.appendChild(e); }); };
-  row(["Measure", "Real", "Shuffled mean", "Shuffled low", "Shuffled high", "p"], "th");
-  D.verdict.rows.forEach(r => row(r.map(fmt), "td"));
-}
-$("sigma").value = D.smooth;
-$("foot").textContent = "Click a point to read it. Arrow keys step to the previous or next chunk.";
-
-// ---------- helpers ----------
+// ---------- data ----------
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 function wrap(s, w) {
   const lines = []; let cur = "";
@@ -110,7 +115,7 @@ function wrap(s, w) {
 // Gaussian moving average over index, truncated at 3 sigma, renormalised at the ends.
 function smooth(a, s) {
   if (s <= 0) return a.slice();
-  const r = Math.ceil(3 * s), w = [];
+  const r = Math.floor(3 * s), w = [];
   for (let d = -r; d <= r; d++) w.push(Math.exp(-d * d / (2 * s * s)));
   return a.map((_, i) => {
     let num = 0, den = 0;
@@ -118,139 +123,181 @@ function smooth(a, s) {
     return num / den;
   });
 }
-const inv = []; D.order.forEach((c, i) => { inv[c] = i; });
-const cols = [0, 1, 2].map(k => D.coords.map(r => r[k]));
-const colsC = cols.map(c => D.order.map(i => c[i]));
-const midPct = D.speed.map((_, i) => (D.pct[i] + D.pct[i + 1]) / 2);
-const p1 = x => x.toFixed(1);
-const hoverReal = D.pct.map((p, i) => `<b>${esc(D.heading[i])}</b><br>${p1(p)}% through story<br>${wrap(D.snippet[i], 60)}`);
-const hoverCtl = D.order.map((c, i) => `<b>${esc(D.heading[c])}</b><br>Shuffled control: true position ${p1(D.pct[c])}%, shuffled position ${p1(D.pct[i])}%<br>${wrap(D.snippet[c], 60)}`);
+M.forEach(m => {
+  m.n = m.pct.length;
+  m.inv = []; m.order.forEach((c, i) => { m.inv[c] = i; });
+  m.cols = [0, 1, 2].map(k => m.coords.map(r => r[k]));
+  m.colsC = m.cols.map(c => m.order.map(i => c[i]));
+  m.mid = m.speed.map((_, i) => (m.pct[i] + m.pct[i + 1]) / 2);
+  const head = multi ? `<b>${esc(m.title)}</b><br>` : "";
+  m.hover = m.pct.map((p, i) => `${head}<b>${esc(m.heading[i])}</b><br>${p1(p)}% through story<br>${wrap(m.snippet[i], 60)}`);
+  m.hoverC = m.order.map((c, i) => `${head}<b>${esc(m.heading[c])}</b><br>Shuffled: true position ${p1(m.pct[c])}%, shown at ${p1(m.pct[i])}%<br>${wrap(m.snippet[c], 60)}`);
+});
+const nearest = (m, pct) => m.pct.reduce((b, p, i) => Math.abs(p - pct) < Math.abs(m.pct[b] - pct) ? i : b, 0);
 
-const RAMP = ["#84b9f3", "#6aabf1", "#519ced", "#338ced", "#257de0", "#2370cd", "#1b64be", "#1757ac"]; // blue 250 to 600
-const SCALE = RAMP.map((c, i) => [i / (RAMP.length - 1), c]);
+// ---------- which movies are on, and their colour slot ----------
+const slot = M.map(() => -1);           // -1 is off. A movie keeps its colour while it is on.
+slot[0] = 0; if (multi) slot[1] = 1;
+let sel = null;                         // {m, i}: the selected chunk
+const shown = () => M.map((_, m) => m).filter(m => slot[m] >= 0).sort((a, b) => slot[a] - slot[b]);
+const color = m => css("--s" + slot[m]);
 
-let sel = null;
-function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+// ---------- static text (textContent only) ----------
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
+const title = multi ? "Story paths of " + M.length + " films" : M[0].title;
+document.title = title; $("title").textContent = title;
+$("meta").textContent = `${multi ? "Each point is" : M[0].n + " points, each"} about ${D.chunk_words} words of script, names masked. Model: ${D.model}. ${multi ? "Films share one set of axes and count equally." : "Source: " + M[0].source + "."}`;
+$("synthetic").hidden = !D.synthetic;
+$("verdict").hidden = multi; $("verdict").textContent = M[0].verdict.text;
+$("variance").textContent = `Variance explained${multi ? " across all films here" : ""}: PC1 + PC2 = ${pc(D.var[0] + D.var[1])}, PC1 + PC2 + PC3 = ${pc(D.var[0] + D.var[1] + D.var[2])}. The rest is not visible in the plots.`;
+document.querySelectorAll(".multi").forEach(e => { e.hidden = !multi; });
+$("sigma").value = D.smooth;
+const row = (t, cells, tag) => { const tr = t.insertRow(); cells.forEach(c => tr.appendChild(el(tag, c))); return tr; };
+const num = x => Math.abs(x) < 10 ? x.toFixed(3) : String(x);
+row($("rows"), [...(multi ? ["Film"] : []), "Measure", "Real", "Shuffled mean", "Shuffled 95% range", "p"], "th");
+M.forEach(m => m.verdict.rows.forEach(r => row($("rows"), [...(multi ? [m.title] : []), r[0], num(r[1]), num(r[2]), num(r[3]) + " to " + num(r[4]), num(r[5])], "td")));
+
+// ---------- controls ----------
+const boxes = [];
+if (multi) {
+  for (const id of ["movieA", "movieB"]) M.forEach((m, i) => { const o = el("option", m.title); o.value = i; $(id).appendChild(o); });
+  $("movieA").value = 0; $("movieB").value = 1;
+  const pick = () => { slot.fill(-1); slot[+$("movieA").value] = 0; if (slot[+$("movieB").value] < 0) slot[+$("movieB").value] = 1; update(); };
+  $("movieA").addEventListener("change", pick); $("movieB").addEventListener("change", pick);
+  M.forEach((m, i) => {
+    const l = el("label"), box = el("input"), dot = el("span", "", "dot");
+    box.type = "checkbox"; box.id = "film-" + i;
+    box.addEventListener("change", () => {
+      if (!box.checked) slot[i] = -1;
+      else for (let s = 0; s < MAX; s++) if (!slot.includes(s)) { slot[i] = s; break; }
+      update();
+    });
+    l.append(box, dot, m.title); $("legend").appendChild(l); boxes.push({ box, dot });
+  });
+}
+function update() {
+  if (sel && slot[sel.m] < 0) sel = null;
+  render();
+}
+function renderControls() {
+  $("sigmaOut").textContent = $("sigma").value;
+  if (!multi) return;
+  const full = shown().length >= MAX;
+  boxes.forEach(({ box, dot }, i) => {
+    box.checked = slot[i] >= 0; box.disabled = full && slot[i] < 0;
+    dot.style.background = dot.style.borderColor = slot[i] >= 0 ? color(i) : "";
+    if (slot[i] < 0) dot.style.background = "none";
+  });
+  const t = $("pairs"); t.textContent = "";
+  row(t, ["Films shown", "Similarity", "Rank among all pairs", "Slid in time, mean", "Slid in time, 97.5%", "p"], "th");
+  D.pairs.forEach((r, k) => { if (slot[r[0]] >= 0 && slot[r[1]] >= 0)
+    row(t, [M[r[0]].title + " / " + M[r[1]].title, num(r[2]), `${k + 1} of ${D.pairs.length}`, num(r[3]), num(r[4]), num(r[5])], "td"); });
+  $("simNote").textContent = `Average cosine between the two paths at the same % through the story, in the full embedding space, at smoothing ${D.smooth}. 1 is identical, 0 is unrelated. "Slid in time" repeats it with one film started at another point, so a low p means that the timing matches, not only the subject.`;
+}
 
 // ---------- figures ----------
-function pathTraces(dim, real, ctl, showCtl, z) {
-  const three = dim === 3, cs = getCss();
-  const pos = (c, zz) => ({ x: c[0], y: c[1], ...(three ? { z: zz || c[2] } : {}) });
-  const type = three ? "scatter3d" : "scatter";
-  const traces = [];
-  traces.push({ type, mode: "lines+markers", ...pos(real, z && D.pct), name: "Story order", text: hoverReal, hovertemplate: "%{text}<extra></extra>",
-    line: { color: cs.fg2, width: 1.5 },
-    marker: { size: three ? 3.5 : 6, color: D.pct, colorscale: SCALE, cmin: 0, cmax: 100, showscale: !three, line: { color: cs.bg, width: 0.5 },
-      colorbar: { title: { text: "% through story" }, thickness: 10, len: 0.6, tickfont: { color: cs.fg2 }, outlinewidth: 0 } } });
-  traces.push({ type, mode: "lines+markers", ...pos(ctl, z && D.pct), name: "Shuffled order", visible: showCtl, text: hoverCtl, hovertemplate: "%{text}<extra></extra>",
-    line: { color: cs.control, width: 1 }, marker: { size: three ? 3 : 5, color: cs.control, opacity: 0.8 }, opacity: 0.8 });
-  const e = [0, n - 1];
-  traces.push({ type, mode: "markers+text", name: "Start and end", hoverinfo: "skip", text: ["start", "end"], textposition: "top center", textfont: { color: cs.fg },
-    ...(three ? { x: e.map(i => real[0][i]), y: e.map(i => real[1][i]), z: e.map(i => z ? D.pct[i] : real[2][i]) } : { x: e.map(i => real[0][i]), y: e.map(i => real[1][i]) }),
-    marker: { symbol: ["diamond", "square"], size: three ? 7 : 11, color: cs.fg, line: { color: cs.bg, width: 1.5 } } });
-  if (sel !== null) {
-    const idx = [{ i: sel, c: real, ctl: false }]; if (showCtl) idx.push({ i: inv[sel], c: ctl, ctl: true });
-    traces.push({ type, mode: "markers", name: "Selected", hoverinfo: "skip",
-      x: idx.map(o => o.c[0][o.i]), y: idx.map(o => o.c[1][o.i]),
-      ...(three ? { z: idx.map(o => z ? D.pct[o.i] : o.c[2][o.i]) } : {}),
-      marker: three ? { symbol: "circle-open", size: 9, color: cs.fg } : { symbol: "circle-open", size: 17, color: cs.fg, line: { color: cs.fg, width: 3 } } });
+const RAMP = ["#84b9f3", "#6aabf1", "#519ced", "#338ced", "#257de0", "#2370cd", "#1b64be", "#1757ac"];
+const SCALE = RAMP.map((c, i) => [i / (RAMP.length - 1), c]);
+const HOVER = { hovertemplate: "%{text}<extra></extra>" };
+// Each trace carries meta {m, order}: which movie it shows, and how a point index maps to a chunk.
+function pathTraces(kind, paths, showCtl, cs) {
+  const three = kind !== "A", type = three ? "scatter3d" : "scatter", out = [];
+  const at = (m, c, idx) => { const g = a => idx ? idx.map(i => a[i]) : a;
+    return { x: g(c[0]), y: g(c[1]), ...(three ? { z: g(kind === "C" ? m.pct : c[2]) } : {}) }; };
+  for (const { k, m, real, ctl } of paths) {
+    const col = multi ? color(k) : null;
+    if (showCtl) out.push({ type, mode: "lines+markers", ...at(m, ctl), text: m.hoverC, ...HOVER, meta: { m: k, shuffled: true }, opacity: multi ? 0.35 : 0.8,
+      line: { color: col || cs.control, width: 1, dash: multi ? "dot" : "solid" }, marker: { size: three ? 2.5 : 4, color: col || cs.control } });
+    out.push({ type, mode: "lines+markers", ...at(m, real), text: m.hover, ...HOVER, meta: { m: k },
+      line: { color: col || cs.fg2, width: multi ? (three ? 3 : 2) : 1.5 },
+      marker: col ? { size: three ? 3 : 5, color: col } : { size: three ? 3.5 : 6, color: m.pct, colorscale: SCALE, cmin: 0, cmax: 100, showscale: !three, line: { color: cs.bg, width: 0.5 },
+        colorbar: { title: { text: "% through story" }, thickness: 10, len: 0.6, tickfont: { color: cs.fg2 }, outlinewidth: 0 } } });
+    const tag = multi && paths.length > 1 ? " " + (m.title.length > 22 ? m.title.replace(/^.*?(?: - |: )(?=\S)/, "").slice(0, 24) : m.title) : "";
+    out.push({ type, mode: "markers+text", ...at(m, real, [0, m.n - 1]), hoverinfo: "skip", text: ["start" + esc(tag), "end"], textposition: "top center", textfont: { color: cs.fg },
+      marker: { symbol: ["diamond", "square"], size: three ? 6 : 11, color: col || cs.fg, line: { color: cs.fg, width: 1.5 } } });
   }
-  return traces;
+  if (sel) for (const { k, m, real, ctl } of paths) {
+    const i = k === sel.m ? sel.i : nearest(m, M[sel.m].pct[sel.i]);
+    const ring = (c, j) => out.push({ type, mode: "markers", ...at(m, c, [j]), hoverinfo: "skip",
+      marker: { symbol: "circle-open", size: three ? 9 : 17, color: cs.fg, line: { color: cs.fg, width: 3 } } });
+    ring(real, i); if (showCtl && k === sel.m) ring(ctl, m.inv[i]);
+  }
+  return out;
 }
-function getCss() { return { bg: css("--bg"), fg: css("--fg"), fg2: css("--fg2"), grid: css("--grid"), series: css("--series"), control: css("--control") }; }
-
-function baseLayout(cs) {
-  return { uirevision: "keep", paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)", font: { color: cs.fg, size: 12 },
-    margin: { l: 50, r: 10, t: 10, b: 45 }, showlegend: false, hovermode: "closest",
-    hoverlabel: { bgcolor: cs.bg, bordercolor: cs.fg2, font: { color: cs.fg, size: 12 }, align: "left" } };
+function speedTraces(sigma, showCtl, cs) {
+  const out = [], one = shown().length === 1;
+  for (const k of shown()) {
+    const m = M[k], col = multi ? color(k) : css("--s0");
+    const add = (raw, c, shuffled) => {
+      const y = smooth(raw, sigma), hov = y.map((v, i) => { const j = shuffled ? m.order[i] : i;
+        return `${multi ? `<b>${esc(m.title)}</b><br>` : ""}${shuffled ? "Shuffled order<br>" : ""}<b>${esc(m.heading[j])}</b><br>${p1(m.mid[i])}% through story, speed ${raw[i].toPrecision(3)}<br>${wrap(m.snippet[j], 60)}`; });
+      if (sigma > 0 && one) out.push({ type: "scatter", mode: "lines", x: m.mid, y: raw, hoverinfo: "skip", line: { color: c, width: 1 }, opacity: 0.4 });
+      out.push({ type: "scatter", mode: "lines", x: m.mid, y, text: hov, ...HOVER, meta: { m: k, shuffled }, line: { color: c, width: shuffled ? 1.5 : 2.5, dash: shuffled ? "dot" : "solid" }, opacity: shuffled ? 0.6 : 1 });
+      if (sel && !shuffled) { const i = Math.min(m.n - 2, k === sel.m ? sel.i : nearest(m, M[sel.m].pct[sel.i]));
+        out.push({ type: "scatter", mode: "markers", hoverinfo: "skip", x: [m.mid[i]], y: [y[i]], marker: { symbol: "circle-open", size: 15, color: cs.fg, line: { color: cs.fg, width: 3 } } }); }
+    };
+    if (showCtl) add(m.speed_shuffled, multi ? col : cs.control, true);
+    add(m.speed, col, false);
+  }
+  return out;
 }
-const axTitle = k => `PC${k + 1} (${pc(v[k])})`;
-const axis2 = (cs, title, extra) => ({ title: { text: title }, gridcolor: cs.grid, zerolinecolor: cs.grid, linecolor: cs.fg2, ...extra });
-const axis3 = (cs, title) => ({ title: { text: title }, gridcolor: cs.grid, zerolinecolor: cs.grid, backgroundcolor: "rgba(0,0,0,0)", showbackground: false, color: cs.fg2 });
-const span = a => Math.max(...a) - Math.min(...a) || 1;
-
+const span = as => { let lo = Infinity, hi = -Infinity; for (const a of as) for (const x of a) { if (x < lo) lo = x; if (x > hi) hi = x; } return hi - lo || 1; };
 function render() {
-  const sigma = +$("sigma").value, showCtl = $("shuffle").checked, cs = getCss();
-  $("sigmaOut").textContent = sigma;
-  const real = cols.map(c => smooth(c, sigma)), ctl = colsC.map(c => smooth(c, sigma));
+  const sigma = +$("sigma").value, showCtl = $("shuffle").checked;
+  const cs = { bg: css("--bg"), fg: css("--fg"), fg2: css("--fg2"), grid: css("--grid"), control: css("--control") };
+  const paths = shown().map(k => ({ k, m: M[k], real: M[k].cols.map(c => smooth(c, sigma)), ctl: M[k].colsC.map(c => smooth(c, sigma)) }));
+  const L = () => ({ uirevision: "keep", paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)", font: { color: cs.fg, size: 12 },
+    margin: { l: 50, r: 10, t: 10, b: 45 }, showlegend: false, hovermode: "closest",
+    hoverlabel: { bgcolor: cs.bg, bordercolor: cs.fg2, font: { color: cs.fg, size: 12 }, align: "left" } });
+  const ax = k => `PC${k + 1} (${pc(D.var[k])})`;
+  const ax2 = (t, extra) => ({ title: { text: t }, gridcolor: cs.grid, zerolinecolor: cs.grid, linecolor: cs.fg2, ...extra });
+  const ax3 = t => ({ title: { text: t }, gridcolor: cs.grid, zerolinecolor: cs.grid, showbackground: false, color: cs.fg2 });
+  // A fresh camera object each time: Plotly mutates it, and a shared one would link B and C.
+  const scene = (z, extra) => ({ ...L(), margin: { l: 0, r: 0, t: 0, b: 0 }, scene: { xaxis: ax3(ax(0)), yaxis: ax3(ax(1)), zaxis: ax3(z), camera: { eye: { x: 1.6, y: 1.6, z: 1.1 } }, ...extra } });
   const cfg = { displaylogo: false, responsive: true };
-  const L = baseLayout(cs);
-  Plotly.react("plotA", pathTraces(2, real, ctl, showCtl, false),
-    { ...L, xaxis: axis2(cs, axTitle(0)), yaxis: axis2(cs, axTitle(1), { scaleanchor: "x", scaleratio: 1 }) }, cfg);
-  const cam = () => ({ eye: { x: 1.6, y: 1.6, z: 1.1 } }); // a fresh object each time: Plotly mutates it
-  Plotly.react("plotB", pathTraces(3, real, ctl, showCtl, false),
-    { ...L, margin: { l: 0, r: 0, t: 0, b: 0 }, scene: { xaxis: axis3(cs, axTitle(0)), yaxis: axis3(cs, axTitle(1)), zaxis: axis3(cs, axTitle(2)), aspectmode: "data", camera: cam() } }, cfg);
-  const sx = span(real[0]), sy = span(real[1]), m = Math.max(sx, sy);
-  Plotly.react("plotC", pathTraces(3, real, ctl, showCtl, true),
-    { ...L, margin: { l: 0, r: 0, t: 0, b: 0 }, scene: { xaxis: axis3(cs, axTitle(0)), yaxis: axis3(cs, axTitle(1)), zaxis: axis3(cs, "% through story"),
-      aspectmode: "manual", aspectratio: { x: sx / m, y: sy / m, z: 1 }, camera: cam() } }, cfg);
-  renderSpeed(sigma, showCtl, cs, L, cfg);
+  Plotly.react("plotA", pathTraces("A", paths, showCtl, cs), { ...L(), xaxis: ax2(ax(0)), yaxis: ax2(ax(1), { scaleanchor: "x", scaleratio: 1 }) }, cfg);
+  Plotly.react("plotB", pathTraces("B", paths, showCtl, cs), scene(ax(2), { aspectmode: "data" }), cfg);
+  const sx = span(paths.map(p => p.real[0])), sy = span(paths.map(p => p.real[1])), big = Math.max(sx, sy);
+  Plotly.react("plotC", pathTraces("C", paths, showCtl, cs), scene("% through story", { aspectmode: "manual", aspectratio: { x: sx / big, y: sy / big, z: 1 } }), cfg);
+  Plotly.react("plotD", speedTraces(sigma, showCtl, cs), { ...L(), xaxis: ax2("% through story"), yaxis: ax2("Speed in embedding space", { rangemode: "tozero" }) }, cfg);
   for (const id of ["plotA", "plotB", "plotC", "plotD"]) bind(id);
-  renderReader();
-}
-
-function renderSpeed(sigma, showCtl, cs, L, cfg) {
-  const sm = smooth(D.speed, sigma), smC = smooth(D.speed_shuffled, sigma);
-  const idx = D.speed.map((_, i) => i);
-  const hov = (order, sp, tag) => idx.map(i => { const c = order ? order[i] : i;
-    return `<b>${esc(D.heading[c])}</b><br>${tag}: chunk to next chunk, speed ${sp[i].toPrecision(3)}<br>${p1(midPct[i])}% through story`; });
-  const hr = hov(null, D.speed, "Story order"), hrS = hov(null, sm, "Story order"), hc = hov(D.order, D.speed_shuffled, "Shuffled"), hcS = hov(D.order, smC, "Shuffled");
-  const hasS = sigma > 0;
-  const line = (y, text, color, width, opacity, name, visible, hover) => ({ type: "scatter", mode: "lines", x: midPct, y, name, visible,
-    line: { color, width }, opacity, ...(hover ? { text, hovertemplate: "%{text}<extra></extra>" } : { hoverinfo: "skip" }) });
-  const tr = [
-    line(D.speed, hr, cs.series, hasS ? 1 : 2.5, hasS ? 0.35 : 1, "Raw", true, !hasS),
-    line(sm, hrS, cs.series, 2.5, 1, "Smoothed", hasS, hasS),
-    line(D.speed_shuffled, hc, cs.control, hasS ? 1 : 2.5, hasS ? 0.35 : 0.9, "Shuffled raw", showCtl, !hasS),
-    line(smC, hcS, cs.control, 2.5, 0.9, "Shuffled smoothed", showCtl && hasS, hasS),
-  ];
-  if (sel !== null) {
-    const pts = [{ i: Math.min(sel, n - 2), y: sm }]; if (showCtl) pts.push({ i: Math.min(inv[sel], n - 2), y: smC });
-    tr.push({ type: "scatter", mode: "markers", hoverinfo: "skip", x: pts.map(p => midPct[p.i]), y: pts.map(p => p.y[p.i]),
-      marker: { symbol: "circle-open", size: 15, color: cs.fg, line: { color: cs.fg, width: 3 } } });
-  }
-  Plotly.react("plotD", tr, { ...L, xaxis: axis2(cs, "% through story"), yaxis: axis2(cs, "Speed in embedding space", { rangemode: "tozero" }) }, cfg);
+  renderControls(); renderReader();
 }
 
 // ---------- selection ----------
-function chunkOf(id, p) {
-  if (p.curveNumber === 3 && id !== "plotD") return null;
-  if (id === "plotD") return p.curveNumber < 2 ? p.pointNumber : p.curveNumber < 4 ? D.order[p.pointNumber] : null;
-  if (p.curveNumber === 0) return p.pointNumber;
-  if (p.curveNumber === 1) return D.order[p.pointNumber];
-  return null;
-}
 function bind(id) {
-  const el = $(id);
-  if (el._bound) return; el._bound = true;
-  const pick = p => { const c = p ? chunkOf(id, p) : null; if (c !== null && c !== undefined) select(c); };
-  if (id === "plotA" || id === "plotD") { el.on("plotly_click", e => pick(e.points[0])); return; }
+  const g = $(id);
+  if (g._bound) return; g._bound = true;
+  const pick = p => { const t = p && p.data.meta; if (t) select(t.m, t.shuffled ? M[t.m].order[p.pointNumber] : p.pointNumber); };
+  if (id === "plotA" || id === "plotD") { g.on("plotly_click", e => pick(e.points[0])); return; }
   // Plotly does not reliably fire plotly_click in 3D, so a short press without a drag picks the hovered point.
   let hovered = null, down = null;
-  el.on("plotly_hover", e => { hovered = e.points[0]; });
-  el.on("plotly_unhover", () => { hovered = null; });
-  el.addEventListener("pointerdown", e => { down = { x: e.clientX, y: e.clientY, p: hovered }; }, true);
+  g.on("plotly_hover", e => { hovered = e.points[0]; });
+  g.on("plotly_unhover", () => { hovered = null; });
+  g.addEventListener("pointerdown", e => { down = { x: e.clientX, y: e.clientY, p: hovered }; }, true);
   window.addEventListener("pointerup", e => { if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 5) pick(down.p); down = null; }, true);
 }
-function select(c) { sel = Math.max(0, Math.min(n - 1, c)); render(); }
+function select(m, i) { sel = { m, i: Math.max(0, Math.min(M[m].n - 1, i)) }; render(); }
 function renderReader() {
   const box = $("readerInner"); box.textContent = "";
-  const add = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = text; box.appendChild(e); };
-  if (sel === null) { add("div", "sub", "Click a point in any plot to read that chunk. Arrow keys step to the previous or next chunk."); return; }
-  add("b", "", D.heading[sel]);
-  add("div", "sub", `${p1(D.pct[sel])}% through story, chunk ${sel + 1} of ${n}` + ($("shuffle").checked ? `. In the shuffled order it sits at ${p1(D.pct[inv[sel]])}%.` : ""));
-  add("div", "", D.snippet[sel]);
+  if (!sel) { box.appendChild(el("div", "Click a point in any plot to read that chunk" + (multi ? " and what happens at the same % in the other films." : "."), "sub")); return; }
+  const at = M[sel.m].pct[sel.i];
+  [sel.m, ...shown().filter(k => k !== sel.m)].slice(0, innerWidth < 760 ? 2 : 3).forEach(k => {
+    const m = M[k], i = k === sel.m ? sel.i : nearest(m, at), d = el("div");
+    d.append(el("b", m.heading[i] || "No heading"), el("div", `${multi ? m.title + ", " : ""}${p1(m.pct[i])}% through story, chunk ${i + 1} of ${m.n}`, "sub"), el("div", m.snippet[i]));
+    box.appendChild(d);
+  });
 }
-
 $("sigma").addEventListener("input", render);
 $("sigma").addEventListener("change", e => e.target.blur());
 $("shuffle").addEventListener("change", render);
 document.addEventListener("keydown", e => {
-  if (sel === null || e.target.type === "range") return;
+  if (!sel || e.target.type === "range" || e.target.tagName === "SELECT") return;
   const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-  if (d) { e.preventDefault(); select(sel + d); }
+  if (d) { e.preventDefault(); select(sel.m, sel.i + d); }
 });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
+new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 render();
 </script>
 </body>
