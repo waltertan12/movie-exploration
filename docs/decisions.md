@@ -1,0 +1,20 @@
+# Decisions
+
+All made by Claude on 2026-12-26 unless noted. Walter can overturn any of them.
+
+**D-001. Haiku groups names, a regex replaces them.** Haiku 5.5 gets the speaker cues and capitalised words, not the
+script, and answers once per movie. Why: far cheaper than rewriting the script, and it cannot alter story text.
+Cost: a name missing from Haiku's list stays visible.
+
+**D-002. Generic roles stay unmasked** (WAITRESS, YOUNG MAN). Why: they are story content, not names.
+
+**D-003. PCA is fitted on unsmoothed vectors.** Why: chunk order then cannot influence the axes, so real and shuffled
+paths are judged on equal terms. Cost: the variance shown is of the raw chunks, and it looks low.
+
+**D-004. Chunk first, then mask each chunk.** The request said mask first. Why: every chunk keeps its exact original
+text for hover, and chunks are equal in original words. Cost: a full name cut by a chunk edge is masked in parts.
+
+**D-005. OPEN, for Walter: how to score path similarity.** Proposal in `plan.md`.
+
+**D-006. OPEN, for Walter: `story_trajectory.py` was not in the folder.** Masking, chunking, centering and smoothing
+were written new from the request. If the file turns up, compare it with `story/mask.py` and `story/core.py`.

@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Story path</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #ffffff; --fg: #191919; --fg2: #666666; --grid: #e4e4e4;
+  --series: #257de0; --control: #8a8a8a; --critical: #c42d2e;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #191919; --fg: #efefef; --fg2: #9c9c9c; --grid: #3a3a3a;
+    --series: #338ced; --control: #8c8c8c; --critical: #f0696a;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, sans-serif; padding-bottom: 130px; }
+main { max-width: 1000px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 1.5rem; margin: 0 0 4px; }
+h2 { font-size: 1rem; margin: 0 0 4px; }
+.meta, .note { color: var(--fg2); margin: 4px 0; }
+.synthetic { color: var(--critical); font-weight: 700; margin: 8px 0; }
+.verdict { font-size: 1.05rem; margin: 12px 0; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; padding: 8px 12px; border: 1px solid var(--grid); border-radius: 4px; margin: 12px 0; }
+.controls label { display: flex; align-items: center; gap: 8px; }
+.controls input[type=range] { width: 200px; max-width: 50vw; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.plot { height: 420px; }
+section { min-width: 0; border-top: 1px solid var(--grid); padding-top: 8px; }
+table { border-collapse: collapse; font-size: 0.9rem; width: 100%; }
+th, td { text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--grid); }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--fg2); font-weight: 600; }
+.tablewrap { overflow-x: auto; margin-top: 8px; }
+#reader { position: fixed; left: 0; right: 0; bottom: 0; height: 120px; overflow-y: auto; background: var(--bg); border-top: 1px solid var(--fg2); padding: 8px 16px; }
+#reader .inner { max-width: 1000px; margin: 0 auto; }
+#reader b { display: block; }
+#reader .sub { color: var(--fg2); }
+@media (max-width: 760px) {
+  .grid { grid-template-columns: 1fr; }
+  .plot { height: 360px; }
+  body { font-size: 14px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title"></h1>
+  <p class="meta" id="meta"></p>
+  <p class="synthetic" id="synthetic" hidden>Synthetic vectors, not a real result</p>
+  <p class="verdict" id="verdict"></p>
+  <p class="note" id="variance"></p>
+  <div class="controls">
+    <label>Smoothing, sigma in chunks
+      <input type="range" id="sigma" min="0" max="8" step="0.5" value="0">
+      <output id="sigmaOut">0</output></label>
+    <label><input type="checkbox" id="shuffle"> Show shuffled order</label>
+  </div>
+  <div class="grid">
+    <section><h2>A. Path on PC1 and PC2</h2><div class="plot" id="plotA"></div></section>
+    <section><h2>B. Path on PC1, PC2 and PC3</h2><div class="plot" id="plotB"></div></section>
+    <section><h2>C. PC1, PC2 and % through story</h2><div class="plot" id="plotC"></div></section>
+    <section><h2>D. Speed between neighbouring chunks</h2><div class="plot" id="plotD"></div></section>
+  </div>
+  <p class="note">Axis ranges refit to the smoothed points so the path stays readable at high smoothing. Zoom and camera stay where you put them. Grey is the shuffled control over the same axes.</p>
+  <div class="tablewrap"><table id="rows"></table></div>
+  <p class="note" id="foot"></p>
+</main>
+<div id="reader"><div class="inner" id="readerInner"></div></div>
+
+<script>/*@PLOTLY@*/</script>
+<script type="application/json" id="data">/*@DATA@*/</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("data").textContent);
+const n = D.pct.length;
+const $ = id => document.getElementById(id);
+
+// ---------- static text (textContent only) ----------
+document.title = D.title + " - story path";
+$("title").textContent = D.title;
+$("meta").textContent = `${D.source}. Model ${D.model}. ${D.n_chunks} chunks of ${D.chunk_words} words.`;
+$("synthetic").hidden = !D.synthetic;
+$("verdict").textContent = D.verdict.text;
+const v = D.var, pc = x => (100 * x).toFixed(1) + "%";
+$("variance").textContent = `Variance explained: PC1 + PC2 = ${pc(v[0] + v[1])}, PC1 + PC2 + PC3 = ${pc(v[0] + v[1] + v[2])}.`;
+{
+  const t = $("rows"), fmt = x => typeof x === "number" ? Number(x.toPrecision(3)).toString() : String(x);
+  const row = (cells, tag) => { const tr = t.insertRow(); cells.forEach(c => { const e = document.createElement(tag); e.textContent = c; tr.appendChild(e); }); };
+  row(["Measure", "Real", "Shuffled mean", "Shuffled low", "Shuffled high", "p"], "th");
+  D.verdict.rows.forEach(r => row(r.map(fmt), "td"));
+}
+$("sigma").value = D.smooth;
+$("foot").textContent = "Click a point to read it. Arrow keys step to the previous or next chunk.";
+
+// ---------- helpers ----------
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+function wrap(s, w) {
+  const lines = []; let cur = "";
+  for (const word of String(s).replace(/\s+/g, " ").trim().split(" ")) {
+    if (cur && cur.length + 1 + word.length > w) { lines.push(cur); cur = word; } else cur = cur ? cur + " " + word : word;
+  }
+  if (cur) lines.push(cur);
+  return lines.map(esc).join("<br>");
+}
+// Gaussian moving average over index, truncated at 3 sigma, renormalised at the ends.
+function smooth(a, s) {
+  if (s <= 0) return a.slice();
+  const r = Math.ceil(3 * s), w = [];
+  for (let d = -r; d <= r; d++) w.push(Math.exp(-d * d / (2 * s * s)));
+  return a.map((_, i) => {
+    let num = 0, den = 0;
+    for (let d = -r; d <= r; d++) { const j = i + d; if (j >= 0 && j < a.length) { num += w[d + r] * a[j]; den += w[d + r]; } }
+    return num / den;
+  });
+}
+const inv = []; D.order.forEach((c, i) => { inv[c] = i; });
+const cols = [0, 1, 2].map(k => D.coords.map(r => r[k]));
+const colsC = cols.map(c => D.order.map(i => c[i]));
+const midPct = D.speed.map((_, i) => (D.pct[i] + D.pct[i + 1]) / 2);
+const p1 = x => x.toFixed(1);
+const hoverReal = D.pct.map((p, i) => `<b>${esc(D.heading[i])}</b><br>${p1(p)}% through story<br>${wrap(D.snippet[i], 60)}`);
+const hoverCtl = D.order.map((c, i) => `<b>${esc(D.heading[c])}</b><br>Shuffled control: true position ${p1(D.pct[c])}%, shuffled position ${p1(D.pct[i])}%<br>${wrap(D.snippet[c], 60)}`);
+
+const RAMP = ["#84b9f3", "#6aabf1", "#519ced", "#338ced", "#257de0", "#2370cd", "#1b64be", "#1757ac"]; // blue 250 to 600
+const SCALE = RAMP.map((c, i) => [i / (RAMP.length - 1), c]);
+
+let sel = null;
+function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+// ---------- figures ----------
+function pathTraces(dim, real, ctl, showCtl, z) {
+  const three = dim === 3, cs = getCss();
+  const pos = (c, zz) => ({ x: c[0], y: c[1], ...(three ? { z: zz || c[2] } : {}) });
+  const type = three ? "scatter3d" : "scatter";
+  const traces = [];
+  traces.push({ type, mode: "lines+markers", ...pos(real, z && D.pct), name: "Story order", text: hoverReal, hovertemplate: "%{text}<extra></extra>",
+    line: { color: cs.fg2, width: 1.5 },
+    marker: { size: three ? 3.5 : 6, color: D.pct, colorscale: SCALE, cmin: 0, cmax: 100, showscale: !three, line: { color: cs.bg, width: 0.5 },
+      colorbar: { title: { text: "% through story" }, thickness: 10, len: 0.6, tickfont: { color: cs.fg2 }, outlinewidth: 0 } } });
+  traces.push({ type, mode: "lines+markers", ...pos(ctl, z && D.pct), name: "Shuffled order", visible: showCtl, text: hoverCtl, hovertemplate: "%{text}<extra></extra>",
+    line: { color: cs.control, width: 1 }, marker: { size: three ? 3 : 5, color: cs.control, opacity: 0.8 }, opacity: 0.8 });
+  const e = [0, n - 1];
+  traces.push({ type, mode: "markers+text", name: "Start and end", hoverinfo: "skip", text: ["start", "end"], textposition: "top center", textfont: { color: cs.fg },
+    ...(three ? { x: e.map(i => real[0][i]), y: e.map(i => real[1][i]), z: e.map(i => z ? D.pct[i] : real[2][i]) } : { x: e.map(i => real[0][i]), y: e.map(i => real[1][i]) }),
+    marker: { symbol: ["diamond", "square"], size: three ? 7 : 11, color: cs.fg, line: { color: cs.bg, width: 1.5 } } });
+  if (sel !== null) {
+    const idx = [{ i: sel, c: real, ctl: false }]; if (showCtl) idx.push({ i: inv[sel], c: ctl, ctl: true });
+    traces.push({ type, mode: "markers", name: "Selected", hoverinfo: "skip",
+      x: idx.map(o => o.c[0][o.i]), y: idx.map(o => o.c[1][o.i]),
+      ...(three ? { z: idx.map(o => z ? D.pct[o.i] : o.c[2][o.i]) } : {}),
+      marker: three ? { symbol: "circle-open", size: 9, color: cs.fg } : { symbol: "circle-open", size: 17, color: cs.fg, line: { color: cs.fg, width: 3 } } });
+  }
+  return traces;
+}
+function getCss() { return { bg: css("--bg"), fg: css("--fg"), fg2: css("--fg2"), grid: css("--grid"), series: css("--series"), control: css("--control") }; }
+
+function baseLayout(cs) {
+  return { uirevision: "keep", paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)", font: { color: cs.fg, size: 12 },
+    margin: { l: 50, r: 10, t: 10, b: 45 }, showlegend: false, hovermode: "closest",
+    hoverlabel: { bgcolor: cs.bg, bordercolor: cs.fg2, font: { color: cs.fg, size: 12 }, align: "left" } };
+}
+const axTitle = k => `PC${k + 1} (${pc(v[k])})`;
+const axis2 = (cs, title, extra) => ({ title: { text: title }, gridcolor: cs.grid, zerolinecolor: cs.grid, linecolor: cs.fg2, ...extra });
+const axis3 = (cs, title) => ({ title: { text: title }, gridcolor: cs.grid, zerolinecolor: cs.grid, backgroundcolor: "rgba(0,0,0,0)", showbackground: false, color: cs.fg2 });
+const span = a => Math.max(...a) - Math.min(...a) || 1;
+
+function render() {
+  const sigma = +$("sigma").value, showCtl = $("shuffle").checked, cs = getCss();
+  $("sigmaOut").textContent = sigma;
+  const real = cols.map(c => smooth(c, sigma)), ctl = colsC.map(c => smooth(c, sigma));
+  const cfg = { displaylogo: false, responsive: true };
+  const L = baseLayout(cs);
+  Plotly.react("plotA", pathTraces(2, real, ctl, showCtl, false),
+    { ...L, xaxis: axis2(cs, axTitle(0)), yaxis: axis2(cs, axTitle(1), { scaleanchor: "x", scaleratio: 1 }) }, cfg);
+  const cam = () => ({ eye: { x: 1.6, y: 1.6, z: 1.1 } }); // a fresh object each time: Plotly mutates it
+  Plotly.react("plotB", pathTraces(3, real, ctl, showCtl, false),
+    { ...L, margin: { l: 0, r: 0, t: 0, b: 0 }, scene: { xaxis: axis3(cs, axTitle(0)), yaxis: axis3(cs, axTitle(1)), zaxis: axis3(cs, axTitle(2)), aspectmode: "data", camera: cam() } }, cfg);
+  const sx = span(real[0]), sy = span(real[1]), m = Math.max(sx, sy);
+  Plotly.react("plotC", pathTraces(3, real, ctl, showCtl, true),
+    { ...L, margin: { l: 0, r: 0, t: 0, b: 0 }, scene: { xaxis: axis3(cs, axTitle(0)), yaxis: axis3(cs, axTitle(1)), zaxis: axis3(cs, "% through story"),
+      aspectmode: "manual", aspectratio: { x: sx / m, y: sy / m, z: 1 }, camera: cam() } }, cfg);
+  renderSpeed(sigma, showCtl, cs, L, cfg);
+  for (const id of ["plotA", "plotB", "plotC", "plotD"]) bind(id);
+  renderReader();
+}
+
+function renderSpeed(sigma, showCtl, cs, L, cfg) {
+  const sm = smooth(D.speed, sigma), smC = smooth(D.speed_shuffled, sigma);
+  const idx = D.speed.map((_, i) => i);
+  const hov = (order, sp, tag) => idx.map(i => { const c = order ? order[i] : i;
+    return `<b>${esc(D.heading[c])}</b><br>${tag}: chunk to next chunk, speed ${sp[i].toPrecision(3)}<br>${p1(midPct[i])}% through story`; });
+  const hr = hov(null, D.speed, "Story order"), hrS = hov(null, sm, "Story order"), hc = hov(D.order, D.speed_shuffled, "Shuffled"), hcS = hov(D.order, smC, "Shuffled");
+  const hasS = sigma > 0;
+  const line = (y, text, color, width, opacity, name, visible, hover) => ({ type: "scatter", mode: "lines", x: midPct, y, name, visible,
+    line: { color, width }, opacity, ...(hover ? { text, hovertemplate: "%{text}<extra></extra>" } : { hoverinfo: "skip" }) });
+  const tr = [
+    line(D.speed, hr, cs.series, hasS ? 1 : 2.5, hasS ? 0.35 : 1, "Raw", true, !hasS),
+    line(sm, hrS, cs.series, 2.5, 1, "Smoothed", hasS, hasS),
+    line(D.speed_shuffled, hc, cs.control, hasS ? 1 : 2.5, hasS ? 0.35 : 0.9, "Shuffled raw", showCtl, !hasS),
+    line(smC, hcS, cs.control, 2.5, 0.9, "Shuffled smoothed", showCtl && hasS, hasS),
+  ];
+  if (sel !== null) {
+    const pts = [{ i: Math.min(sel, n - 2), y: sm }]; if (showCtl) pts.push({ i: Math.min(inv[sel], n - 2), y: smC });
+    tr.push({ type: "scatter", mode: "markers", hoverinfo: "skip", x: pts.map(p => midPct[p.i]), y: pts.map(p => p.y[p.i]),
+      marker: { symbol: "circle-open", size: 15, color: cs.fg, line: { color: cs.fg, width: 3 } } });
+  }
+  Plotly.react("plotD", tr, { ...L, xaxis: axis2(cs, "% through story"), yaxis: axis2(cs, "Speed in embedding space", { rangemode: "tozero" }) }, cfg);
+}
+
+// ---------- selection ----------
+function chunkOf(id, p) {
+  if (p.curveNumber === 3 && id !== "plotD") return null;
+  if (id === "plotD") return p.curveNumber < 2 ? p.pointNumber : p.curveNumber < 4 ? D.order[p.pointNumber] : null;
+  if (p.curveNumber === 0) return p.pointNumber;
+  if (p.curveNumber === 1) return D.order[p.pointNumber];
+  return null;
+}
+function bind(id) {
+  const el = $(id);
+  if (el._bound) return; el._bound = true;
+  const pick = p => { const c = p ? chunkOf(id, p) : null; if (c !== null && c !== undefined) select(c); };
+  if (id === "plotA" || id === "plotD") { el.on("plotly_click", e => pick(e.points[0])); return; }
+  // Plotly does not reliably fire plotly_click in 3D, so a short press without a drag picks the hovered point.
+  let hovered = null, down = null;
+  el.on("plotly_hover", e => { hovered = e.points[0]; });
+  el.on("plotly_unhover", () => { hovered = null; });
+  el.addEventListener("pointerdown", e => { down = { x: e.clientX, y: e.clientY, p: hovered }; }, true);
+  window.addEventListener("pointerup", e => { if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 5) pick(down.p); down = null; }, true);
+}
+function select(c) { sel = Math.max(0, Math.min(n - 1, c)); render(); }
+function renderReader() {
+  const box = $("readerInner"); box.textContent = "";
+  const add = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = text; box.appendChild(e); };
+  if (sel === null) { add("div", "sub", "Click a point in any plot to read that chunk. Arrow keys step to the previous or next chunk."); return; }
+  add("b", "", D.heading[sel]);
+  add("div", "sub", `${p1(D.pct[sel])}% through story, chunk ${sel + 1} of ${n}` + ($("shuffle").checked ? `. In the shuffled order it sits at ${p1(D.pct[inv[sel]])}%.` : ""));
+  add("div", "", D.snippet[sel]);
+}
+
+$("sigma").addEventListener("input", render);
+$("sigma").addEventListener("change", e => e.target.blur());
+$("shuffle").addEventListener("change", render);
+document.addEventListener("keydown", e => {
+  if (sel === null || e.target.type === "range") return;
+  const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+  if (d) { e.preventDefault(); select(sel + d); }
+});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+"""Chunking and the maths. Nothing here knows about files, models or plots."""
+from collections import Counter
+from dataclasses import dataclass
+
+import numpy as np
+
+
+@dataclass
+class Chunk:
+    text: str
+    heading: str
+    pct: float  # middle of the chunk, as % of all words
+
+
+def chunk(segments, size: int = 200) -> list[Chunk]:
+    """Equal, non-overlapping word windows. A tail under half a window joins the previous chunk."""
+    words = [(w, s.heading) for s in segments for w in s.text.split()]
+    starts = list(range(0, len(words), size))
+    if len(starts) > 1 and len(words) - starts[-1] < size / 2:
+        starts.pop()
+    out = []
+    for a, b in zip(starts, starts[1:] + [len(words)]):
+        heads = Counter(h for _, h in words[a:b])
+        more = f" (+{len(heads) - 1} more)" if len(heads) > 1 else ""
+        out.append(Chunk(" ".join(w for w, _ in words[a:b]), heads.most_common(1)[0][0] + more,
+                         100 * (a + b) / 2 / len(words)))
+    return out
+
+
+def unit(x: np.ndarray) -> np.ndarray:
+    return x / np.maximum(np.linalg.norm(x, axis=-1, keepdims=True), 1e-12)
+
+
+def center(x: np.ndarray) -> np.ndarray:
+    """Subtract the movie's mean vector, then make every vector length 1 again."""
+    return unit(x - x.mean(0))
+
+
+def smooth(x: np.ndarray, sigma: float) -> np.ndarray:
+    """Gaussian moving average along time, cut at 3 sigma, reweighted at the ends."""
+    if sigma <= 0:
+        return x
+    d = np.subtract.outer(np.arange(len(x)), np.arange(len(x)))
+    w = np.exp(-0.5 * (d / sigma) ** 2) * (np.abs(d) <= 3 * sigma)
+    return (w / w.sum(1, keepdims=True)) @ x
+
+
+def pca(x: np.ndarray, k: int = 3):
+    """Fit on unsmoothed vectors, so chunk order cannot influence the axes. Returns coords, variance shares."""
+    x = x - x.mean(0)
+    _, s, vt = np.linalg.svd(x, full_matrices=False)
+    vt = vt[:k] * np.sign(vt[np.arange(k), np.abs(vt[:k]).argmax(1)])[:, None]  # fixed sign, so reruns match
+    return x @ vt.T, (s**2 / (s**2).sum())[:k]
+
+
+def speed(x: np.ndarray) -> np.ndarray:
+    """Distance between neighbouring chunks, in the full embedding space."""
+    return np.linalg.norm(np.diff(x, axis=0), axis=1)
+
+
+def order_test(x: np.ndarray, sigma: float, n: int = 1000, seed: int = 0) -> dict:
+    """Is the real order different from shuffled orders of the same chunks? Rule fixed before real data: both p < 0.01."""
+    rng = np.random.default_rng(seed)
+    xy = pca(x)[0]
+    spread = lambda c: smooth(c, sigma).var(0).sum() / c.var(0).sum()
+    measures = [("Mean speed, no smoothing (full space)", lambda o: speed(x[o]).mean(), -1),
+                (f"Spread of the 3D path left after smoothing {sigma:g}", lambda o: spread(xy[o]), 1)]
+    orders = [rng.permutation(len(x)) for _ in range(n)]
+    rows = []
+    for label, f, side in measures:
+        real, null = f(np.arange(len(x))), np.array([f(o) for o in orders])
+        p = (1 + (side * null >= side * real).sum()) / (1 + n)
+        rows.append([label, *map(float, (real, null.mean(), *np.quantile(null, [0.025, 0.975]), p))])
+    passed = [r[-1] < 0.01 for r in rows]
+    if all(passed):
+        text = "The real order differs from shuffled order on both checks. Neighbouring passages are more alike than chance. This alone does not show a story arc."
+    elif any(passed):
+        text = "Mixed result: the real order differs from shuffled order on only one of two checks. Read the path with caution."
+    else:
+        text = "This path is no different from the same chunks in shuffled order. Do not read a story into its shape."
+    return {"text": text, "rows": rows}

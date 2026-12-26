@@ -1,0 +1,13 @@
+# Research log
+
+Append only.
+
+## 2026-12-26: pipeline built up to the embedding step
+- MovieSum is open: 2,200 films, all parse. Two have no speaker cues (Lock, Stock and Two Smoking Barrels, The Four Feathers).
+- EmbeddingGemma returned 401, because this machine has no Hugging Face login. Stopped there. No real path exists.
+- *Pulp Fiction*: 151 chunks, 26 characters masked by Haiku for $0.003.
+- Masking limit: Haiku leaves out some people who are only talked about (Bonnie, Antwan, Floyd). A clearer
+  prompt did not fix it. Left as is, not tuned further on one film.
+- Page checked in Chromium with synthetic vectors: all four plots, 3D rotate, hover, click, slider, shuffle, light and dark.
+  Bugs found and fixed: smoothing slider ignored its default, plots B and C shared one camera, 3D clicks did nothing.
+- Not tested: the real model call and the vector cache.

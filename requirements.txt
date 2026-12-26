@@ -1,0 +1,6 @@
+torch
+sentence-transformers
+huggingface_hub
+numpy
+plotly
+pytest
