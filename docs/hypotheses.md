@@ -1,14 +1,17 @@
 # Hypotheses
 
-Written 2026-12-26, before any real embedding was made. All are open.
+Written 2026-12-26, before any real embedding was made. Verdicts added the same day, after the run.
 
 **H1. Story order matters.** A movie's real order gives a different path from the same chunks shuffled.
 Test: the two checks in `story/core.py` (`order_test`), 1,000 shuffles, both p < 0.01.
 Passing only shows that neighbouring passages are alike. Scenes run longer than one chunk, so this is a low bar.
+**Verdict:** holds for 19 of 21 films. Goodfellas and Sleepless in Seattle pass one check of two.
 
 **H2. Films known to be similar have similar paths.** Compared at the same % through the story, a similar pair
 is closer than mismatched pairs of the same films. Needs compare mode. Rule in `plan.md`.
+**Verdict:** passes as written, but only because of sequels. The similar pairs alone do not pass (p = 0.11).
 
 **H3. The path shows structure, not only setting.** If H2 holds only for pairs that share a world or a genre's
 vocabulary, the path follows subject matter, not story shape. *Avatar* and *Dances with Wolves* are the key pair:
 similar plot, different world.
+**Verdict:** open. That pair ranks 4 of 210, but it is one pair. Details: `results/similar-films.md`.

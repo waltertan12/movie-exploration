@@ -32,7 +32,7 @@ h2 { font-size: 1rem; margin: 0 0 4px; }
 .synthetic { color: var(--critical); font-weight: 700; margin: 8px 0; }
 .verdict { font-size: 1.05rem; margin: 12px 0; }
 .controls { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; padding: 8px 12px; border: 1px solid var(--grid); border-radius: 4px; margin: 12px 0; }
-.controls label { display: flex; align-items: center; gap: 8px; }
+.controls label { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; max-width: 100%; min-width: 0; }
 .controls input[type=range] { width: 200px; max-width: 50vw; }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .plot { height: 460px; }
@@ -49,7 +49,7 @@ th { color: var(--fg2); font-weight: 600; }
 #legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 8px 0 16px; }
 #legend label { display: flex; align-items: center; gap: 6px; }
 .dot { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--fg2); flex: none; }
-select { font: inherit; max-width: 100%; background: var(--bg); color: var(--fg); }
+select { font: inherit; max-width: 100%; min-width: 0; background: var(--bg); color: var(--fg); }
 [hidden] { display: none !important; }
 summary { cursor: pointer; margin-top: 16px; }
 #reader .sub { color: var(--fg2); }
@@ -144,7 +144,7 @@ const color = m => css("--s" + slot[m]);
 
 // ---------- static text (textContent only) ----------
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
-const title = multi ? "Story paths of " + M.length + " films" : M[0].title;
+const title = M.length > 2 ? "Story paths of " + M.length + " films" : M.map(m => m.title).join(" / ");
 document.title = title; $("title").textContent = title;
 $("meta").textContent = `${multi ? "Each point is" : M[0].n + " points, each"} about ${D.chunk_words} words of script, names masked. Model: ${D.model}. ${multi ? "Films share one set of axes and count equally." : "Source: " + M[0].source + "."}`;
 $("synthetic").hidden = !D.synthetic;

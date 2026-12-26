@@ -2,8 +2,8 @@
 
 Draws a movie's story as a path through text-embedding space, on one interactive page you can open offline.
 
-**Status, 2026-12-26:** everything runs on real scripts up to the embedding step, which waits for access to the
-model. No real path has been made yet. Compare mode is not built.
+First result: sequels follow similar paths, but most films that people merely call similar do not.
+See [docs/results/similar-films.md](docs/results/similar-films.md).
 
 ## Setup
 
@@ -13,8 +13,8 @@ model. No real path has been made yet. Compare mode is not built.
     for s in train val test; do curl -L -o data/moviesum/$s.jsonl \
       https://huggingface.co/datasets/rohitsaxena/MovieSum/resolve/main/$s.jsonl; done
 
-The embedding model is gated. Accept the licence at https://huggingface.co/google/embeddinggemma-300m, make a read
-token at https://huggingface.co/settings/tokens, then run `.venv/bin/hf auth login`.
+The embedding model is gated. Accept the licence at https://huggingface.co/google/embeddinggemma-300m, then run
+`.venv/bin/hf auth login` and approve it in a browser.
 
 Name masking uses Haiku 5.5 through the `claude` command, which must be logged in. It costs about $0.003 per movie,
 once. Only speaker names and capitalised words are sent, not the script.
@@ -24,8 +24,9 @@ once. Only speaker names and capitalised words are sent, not the script.
     .venv/bin/python trajectory.py list "star wars"
     .venv/bin/python trajectory.py plot "Pulp Fiction" --open
     .venv/bin/python trajectory.py plot path/to/file.srt
+    .venv/bin/python trajectory.py compare "Alien_1979" "Aliens" "The Godfather_1972"
 
-Options: `--chunk-words 200`, `--smooth 2` (also a slider), `--show-masking` (check the name list).
+Options: `--chunk-words 200`, `--smooth 2` (also a slider), `--out name`, `--show-masking` (check the name list).
 `--synthetic-vectors` uses made-up vectors to check the layout. Its page is marked and means nothing.
 Pages go to `out/`. Names and vectors are cached in `cache/`, so replotting skips both steps.
 
@@ -47,8 +48,16 @@ Even when they do, it only shows that neighbouring passages are alike, not that 
 
 Click a point to read it below the plots. Arrow keys step through the story.
 
+## Comparing films
+
+A compare page puts all its films on the same axes. Choose any two in the "Overlay" menus, or tick more in the list.
+Clicking a point also shows what happens at the same % in the other films.
+
+The similarity table is a better guide than the picture, which shows only a small part of the variance. A pair page
+(`compare` with two films) explains more than a page of many films. Compare a score with its rank among all pairs, not with 1.
+
 ## Files
 
 `trajectory.py` commands. `story/load.py` parsing. `story/mask.py` names. `story/core.py` chunks and maths.
-`story/embed.py` model and cache. `story/page.py` and `page.template.html` the page. `docs/` project memory.
+`story/embed.py` model and cache. `story/page.py` and `page.template.html` the page. `experiments/` the similar-films test. `docs/` project memory.
 Tests: `.venv/bin/python -m pytest -q`

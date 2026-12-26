@@ -16,5 +16,11 @@ text for hover, and chunks are equal in original words. Cost: a full name cut by
 
 **D-005. OPEN, for Walter: how to score path similarity.** Proposal in `plan.md`.
 
+**D-007. A slide in time replaces plain shuffling in the similarity test** (2026-12-26, before results). Why: shuffling
+breaks up a smooth path, so chance matches would look too rare.
+
 **D-006. OPEN, for Walter: `story_trajectory.py` was not in the folder.** Masking, chunking, centering and smoothing
 were written new from the request. If the file turns up, compare it with `story/mask.py` and `story/core.py`.
+
+**Note on D-005, 2026-12-26:** Walter asked for the Star Wars comparison, so the proposed score was used as the first version.
+Walter has not reviewed the score itself.

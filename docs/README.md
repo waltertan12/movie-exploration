@@ -8,6 +8,7 @@ A smaller version of the loop-transformer harness. If it is not in the docs, it 
 | `hypotheses.md` | each hypothesis (H-number), its test, its verdict | when an idea becomes testable, when a verdict lands |
 | `plan.md` | next steps, with rules written before results | before a run |
 | `decisions.md` | choices that change what a result means (D-number) | when made. Append only |
+| `results/` | one write-up per finished experiment | when it is scored |
 | `research-log.md` | results and surprises, in time order | after each result. Append only |
 
 Order: hypothesis, rule in the plan, run, log entry, verdict, handoff.

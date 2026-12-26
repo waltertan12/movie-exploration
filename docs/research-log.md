@@ -11,3 +11,8 @@ Append only.
 - Page checked in Chromium with synthetic vectors: all four plots, 3D rotate, hover, click, slider, shuffle, light and dark.
   Bugs found and fixed: smoothing slider ignored its default, plots B and C shared one camera, 3D clicks did nothing.
 - Not tested: the real model call and the vector cache.
+
+## 2026-12-26, evening: first real paths and the similar-films test
+- Model access granted. *Pulp Fiction* differs from shuffled order on both checks (speed 1.18 against 1.42). Its vector cache works.
+- Compare mode built at Walter's request, with one shared PCA and a picker to overlay any two films.
+- 21 films compared. Control passed. Sequels match, similar films mostly do not: `results/similar-films.md`.

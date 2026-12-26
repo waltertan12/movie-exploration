@@ -1,13 +1,11 @@
 # Handoff
 
-_2026-12-26. Overwrite when the state changes._
+_2026-12-26, evening. Overwrite when the state changes._
 
-**Works:** `list`, and `plot` up to embedding, on MovieSum and local files. Page checked with synthetic vectors only.
-**Blocked:** EmbeddingGemma access. Walter must accept the licence and run `.venv/bin/hf auth login`.
-**Missing:** `story_trajectory.py` (D-006).
+**Works:** `list`, `plot` and `compare` with the real model. Pages are written to `out/`, which is not in git.
+**Not pushed:** the repo is ready for GitHub. Walter creates it, or says to. No licence file has been chosen.
+**Missing:** `story_trajectory.py` (D-006). **To review:** the similarity score (D-005).
 
-## Next
-1. After login, run `.venv/bin/python trajectory.py plot "Pulp Fiction"`.
-2. Run it again. Confirm that the vector cache is used.
-3. Open the page. Read hover text along the path. Write the verdict for H1 in `research-log.md`.
-4. Show Walter. Stop. Do not build compare mode before Walter agrees.
+## Next, if Walter wants
+1. More plot-alike pairs from different worlds, to settle H3. Write the list in `plan.md` before the run.
+2. A plot of similarity along the story for two films. It would show where they match in the full space.

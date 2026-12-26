@@ -5,7 +5,7 @@ The docs are the project's memory. `docs/README.md` says which file holds what.
 
 ## Start of a session
 1. Read `docs/HANDOFF.md`.
-2. Run `/mnt/data/walter/loop-transformer/scripts/lock.py show` before using the GPU. The machine is shared.
+2. Run `python3 ../loop-transformer/scripts/lock.py show` before using the GPU. The machine is shared.
 3. After a context compaction, update `docs/HANDOFF.md` first.
 
 ## Rules
@@ -15,7 +15,7 @@ The docs are the project's memory. `docs/README.md` says which file holds what.
 - Do not tune settings until a path looks good. Write the rule in `docs/plan.md` before the run.
 - Say so when a path looks no different from the shuffled one.
 - Never report a page made with `--synthetic-vectors` as a result.
-- Do not build compare mode until Walter has seen one real movie page.
+- Judge similarity by the score and its rank, not by eye. The plots show a small share of the variance.
 - Write a card in `docs/decisions.md` for a choice that changes what a result means.
-- Before changing the page, read `/mnt/data/walter/loop-transformer/docs/ui-guidelines.md`.
+- Before changing the page, read `../loop-transformer/docs/ui-guidelines.md`.
 - `data/`, `cache/` and `out/` are not in git.
