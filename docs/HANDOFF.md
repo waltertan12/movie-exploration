@@ -11,6 +11,8 @@ _2026-12-26, evening. Overwrite when the state changes._
 **Chunks and structure:** `results/chunks-and-structure.md`. Scenes and size make no detectable difference. All films share a faint common order.
 New pages use scene chunks. The film pages from before still use 200-word windows.
 
+**Groups:** `results/film-groups.md`. Content groups are real but soft, trajectory groups are not.
+
 ## Next, if Walter wants
 0. Repeat S1 and S4 on a few hundred new MovieSum films. Write the rule first.
 1. Match events instead of wording: have Haiku summarise each chunk as a setting-free plot beat, embed that, and rerun the retelling lists. Write the rule first.

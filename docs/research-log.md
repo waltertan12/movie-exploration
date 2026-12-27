@@ -38,3 +38,6 @@ Append only.
 - Cutting at scenes, and 500, 1,000 or mixed words, do not separate known pairs detectably better than 200.
 - First structure not chosen by hand: a common order of content in two halves, which also places films left out of the average.
   No common act breaks or story types: `results/chunks-and-structure.md`.
+
+## 2026-12-27: film groups
+- Content groups are more distinct than chance and repeatable. Trajectory groups are neither. The one timing signal came from sequels and remakes: `results/film-groups.md`.

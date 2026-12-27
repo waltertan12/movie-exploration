@@ -4,3 +4,5 @@ huggingface_hub
 numpy
 plotly
 pytest
+scipy
+scikit-learn
