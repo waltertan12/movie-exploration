@@ -4,7 +4,7 @@ import base64
 import re
 import sys
 import webbrowser
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from itertools import combinations
 from pathlib import Path
 
@@ -16,14 +16,18 @@ ROOT = Path(__file__).resolve().parent
 CACHE = ROOT / "cache"
 
 
+def find_names(movie: load.Movie) -> tuple[str, list[list[str]]]:
+    text = "\n".join(s.text for s in movie.segments)
+    return text, mask.names(text, movie.speakers, CACHE / "names")
+
+
 def prepare(name: str, a) -> tuple[dict, np.ndarray, np.ndarray]:
     """Everything about one movie that does not depend on the others: page text centered vectors, and the mean that was removed."""
     movie = load.load(name)
     chunks = core.chunk(movie.segments, a.chunk_words)
     if len(chunks) < 10:
         raise ValueError(f"{movie.title}: only {len(chunks)} chunks. Use a longer text or a smaller --chunk-words.")
-    text = "\n".join(s.text for s in movie.segments)
-    groups = mask.names(text, movie.speakers, CACHE / "names")
+    text, groups = find_names(movie)
     masked = [mask.mask(c.text, groups) for c in chunks]
     print(f"{movie.title}: {len(chunks)} chunks, {len(groups)} characters masked", flush=True)
     if a.show_masking:
@@ -55,6 +59,8 @@ def compare(a: np.ndarray, b: np.ndarray) -> list:
 
 
 def build(names: list[str], a) -> tuple[Path, list]:
+    with ThreadPoolExecutor(8) as pool:  # Haiku is the slow step, so ask about all movies at once. Answers are cached
+        list(pool.map(lambda n: find_names(load.load(n)), names))
     movies, xs, means = zip(*(prepare(n, a) for n in names))
     if len({m["title"] for m in movies}) < len(movies):
         raise ValueError("The same movie is listed twice.")

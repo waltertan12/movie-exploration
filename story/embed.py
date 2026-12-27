@@ -1,4 +1,5 @@
 """EmbeddingGemma vectors, cached on disk by text + model + settings."""
+import functools
 import hashlib
 import json
 from pathlib import Path
@@ -18,11 +19,9 @@ class NoAccess(Exception):
     pass
 
 
-def embed(texts: list[str], cache: Path) -> np.ndarray:
-    key = json.dumps([MODEL, PROMPT, "float32", "normalized", texts])
-    f = cache / (hashlib.sha256(key.encode()).hexdigest()[:24] + ".npy")
-    if f.exists():
-        return np.load(f)
+@functools.lru_cache(1)
+def model():
+    """Loaded once per run, on the GPU when there is one."""
     from huggingface_hub import hf_hub_download
     from huggingface_hub.errors import GatedRepoError, LocalEntryNotFoundError
     try:
@@ -30,8 +29,18 @@ def embed(texts: list[str], cache: Path) -> np.ndarray:
     except (GatedRepoError, LocalEntryNotFoundError) as e:
         raise NoAccess(f"{HELP}\n\nHugging Face said: {str(e).splitlines()[0]}") from e
     from sentence_transformers import SentenceTransformer
-    x = SentenceTransformer(MODEL).encode(texts, prompt=PROMPT, normalize_embeddings=True, batch_size=32,
-                                          show_progress_bar=False)
+    m = SentenceTransformer(MODEL)
+    print(f"Embedding on {m.device}")
+    return m
+
+
+def embed(texts: list[str], cache: Path) -> np.ndarray:
+    key = json.dumps([MODEL, PROMPT, "float32", "normalized", texts])
+    f = cache / (hashlib.sha256(key.encode()).hexdigest()[:24] + ".npy")
+    if f.exists():
+        return np.load(f)
+    x = model().encode(texts, prompt=PROMPT, normalize_embeddings=True, batch_size=32,
+                       show_progress_bar=False)
     cache.mkdir(parents=True, exist_ok=True)
     np.save(f, x)
     return x

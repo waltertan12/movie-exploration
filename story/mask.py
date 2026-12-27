@@ -78,5 +78,7 @@ def names(text: str, speakers: dict[str, int], cache: Path) -> list[list[str]]:
     if not f.exists():
         groups = ask_haiku(prompt)
         cache.mkdir(parents=True, exist_ok=True)
-        f.write_text(json.dumps(groups, indent=1))
+        tmp = f.with_suffix(".tmp")
+        tmp.write_text(json.dumps(groups, indent=1))
+        tmp.replace(f)
     return clean(json.loads(f.read_text()), text)
