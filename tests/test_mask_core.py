@@ -30,6 +30,18 @@ def test_chunks_are_equal_and_lose_nothing():
     assert core.chunk([], 4) == []
 
 
+def test_scene_chunks_join_short_scenes_and_split_long_ones():
+    speech = lambda n, h: S(text=" ".join(["w"] * n), heading=h)
+    scene = lambda h, *sizes: [S(text=h, heading=h), *(speech(n, h) for n in sizes)]
+    segs = scene("A", 9) + scene("B", 9) + scene("C", *[10] * 4) + scene("D", 19)
+    got = core.scene_chunk(segs, 20)
+    assert " ".join(c.text for c in got) == " ".join(s.text for s in segs)
+    assert [c.heading for c in got] == ["A (+1 more)", "C", "C", "D"]
+    assert [len(c.text.split()) for c in got] == [20, 21, 20, 20]
+    assert got[0].pct < got[1].pct < got[2].pct < got[3].pct < 100
+    assert core.scene_chunk([], 20) == []
+
+
 def test_smoothing_commutes_with_projection():
     """The page smooths 3D coordinates; that must equal smoothing the vectors and then projecting."""
     x = core.center(np.random.default_rng(1).normal(size=(40, 16)))

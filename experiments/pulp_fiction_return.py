@@ -8,7 +8,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import trajectory
 
-m, x, _ = trajectory.prepare("Pulp Fiction", argparse.Namespace(chunk_words=200, show_masking=False, synthetic_vectors=False))
+m, x, _ = trajectory.prepare("Pulp Fiction", argparse.Namespace(chunks="words", chunk_words=200, show_masking=False, synthetic_vectors=False))
 pct, cos = np.array(m["pct"]), x @ x.T
 first, last = np.flatnonzero(pct < 5), np.flatnonzero(pct > 92)
 h, w = len(first), len(last)

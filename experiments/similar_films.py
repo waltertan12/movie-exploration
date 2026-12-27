@@ -15,7 +15,7 @@ SIMILAR = [("Star Wars: Episode IV - A New Hope_1977", "Star Wars: Episode VII -
            ("Sleepless in Seattle_1993", "You've Got Mail_1998"), ("Pulp Fiction_1994", "Jackie Brown_1997")]
 SEQUELS = [("The Godfather_1972", "The Godfather Part II_1974"), ("The Terminator_1984", "Terminator 2: Judgment Day_1991"),
            ("Alien_1979", "Aliens_1986"), ("Toy Story_1995", "Toy Story 3_2010")]
-OPTIONS = dict(chunk_words=200, smooth=2.0, show_masking=False, synthetic_vectors=False)
+OPTIONS = dict(chunks="words", chunk_words=200, smooth=2.0, show_masking=False, synthetic_vectors=False)
 
 if __name__ == "__main__":
     names = list(dict.fromkeys(n for p in SIMILAR + SEQUELS + [CONTROL] for n in p))

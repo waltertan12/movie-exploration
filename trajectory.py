@@ -24,7 +24,7 @@ def find_names(movie: load.Movie) -> tuple[str, list[list[str]]]:
 def prepare(name: str, a) -> tuple[dict, np.ndarray, np.ndarray]:
     """Everything about one movie that does not depend on the others: page text centered vectors, and the mean that was removed."""
     movie = load.load(name)
-    chunks = core.chunk(movie.segments, a.chunk_words)
+    chunks = (core.scene_chunk if a.chunks == "scenes" else core.chunk)(movie.segments, a.chunk_words)
     if len(chunks) < 10:
         raise ValueError(f"{movie.title}: only {len(chunks)} chunks. Use a longer text or a smaller --chunk-words.")
     text, groups = find_names(movie)
@@ -87,7 +87,7 @@ def build(names: list[str], a) -> tuple[Path, list]:
     name = a.out or ("compare_" if len(movies) > 1 else "") + "_vs_".join(m["title"] for m in movies)[:100]
     out = ROOT / "out" / (re.sub(r"[^\w-]+", "_", name).strip("_") + ("_SYNTHETIC" if a.synthetic_vectors else "") + ".html")
     out.parent.mkdir(exist_ok=True)
-    page.write_page(dict(movies=movies, pairs=pairs, var=var.tolist(), smooth=a.smooth, chunk_words=a.chunk_words, synthetic=a.synthetic_vectors,
+    page.write_page(dict(movies=movies, pairs=pairs, var=var.tolist(), smooth=a.smooth, chunk_words=a.chunk_words, chunks=a.chunks, synthetic=a.synthetic_vectors,
                          model="none (random walk)" if a.synthetic_vectors else embed.MODEL), out)
     print(f"Variance explained: 2 components {var[:2].sum():.1%}, 3 components {var.sum():.1%}")
     for m in movies:
@@ -108,6 +108,7 @@ def main() -> int:
     opts = argparse.ArgumentParser(add_help=False)
     opts.add_argument("--out", help="page name, without .html")
     opts.add_argument("--chunk-words", type=int, default=200)
+    opts.add_argument("--chunks", choices=["scenes", "words"], default="scenes", help="follow the scenes, or cut every --chunk-words words")
     opts.add_argument("--smooth", type=float, default=2.0, help="Gaussian sigma in chunks, also a slider on the page")
     opts.add_argument("--show-masking", action="store_true", help="print the character list and one masked chunk")
     opts.add_argument("--synthetic-vectors", action="store_true", help="fake vectors, to check the page layout only")

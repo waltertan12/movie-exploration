@@ -92,3 +92,20 @@ Known problem: Dune_2021 covers half the book, and plays and books are not forma
 **Correction to step 7 (2026-12-26, after the first run).** The Time Machine 1960 / 2002 scored exactly 1.000. MovieSum holds the 2002
 script under both titles (every 8-word run is shared), so the pair is removed and the test rerun. The rule is unchanged. No other listed
 pair is a duplicate: the next highest are the two Shakespeare pairs, which share 12 to 16% because both quote the play.
+
+## Step 8: chunks that follow the scenes (written 2026-12-26, before any score)
+Walter's question: should we embed by scene? Until now a chunk was every 200 words, and 57% of chunks mixed part of one scene with another.
+**Change:** `core.scene_chunk` joins short scenes and splits long ones between speeches, aiming at 200 words. Its costs were set before any score and
+only chunk sizes were looked at (80% are 173 to 276 words, mean 227, 7% still mix a part scene with another). Nothing else changes: same
+films, pairs, smoothing, 100-point timeline and scores. Chunks still count equally, since their sizes are close.
+
+**Control:** the old 200-word windows, moved by 100 words. It shows how much results move when the cuts are merely different.
+
+**Question 1, main:** do known pairs stand out more? For the 41 listed pairs (15 similar, 9 sequels, 6 same world, 11 new world), take each
+pair's snapped score in null units: (score - mean of all pairs) / sd of all pairs in its set. Paired Wilcoxon test, scenes against old windows.
+- Better: scenes higher, p < 0.05, and the median change is larger than the shifted control's.
+- Worse: the same in the other direction. Otherwise: no detectable difference.
+**Question 2:** do the verdicts change? H4, H6, H7, H8, the subject check, and the shuffle check, under all three ways of cutting. A verdict
+that flips under the shifted control too was never solid, and is reported so.
+Expectation: slightly cleaner, and Hamlet / The Lion King still missed.
+Whatever the result, scenes stay the default only if they are not worse.

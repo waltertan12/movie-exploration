@@ -159,7 +159,7 @@ const color = m => css("--s" + slot[m]);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
 const title = M.length > 2 ? "Story paths of " + M.length + " films" : M.map(m => m.title).join(" / ");
 document.title = title; $("title").textContent = title;
-$("meta").textContent = `${multi ? "Each point is" : M[0].n + " points, each"} about ${D.chunk_words} words of script, names masked. Model: ${D.model}. ${multi ? "Films share one set of axes and count equally." : "Source: " + M[0].source + "."}`;
+$("meta").textContent = `${multi ? "Each point is" : M[0].n + " points, each"} about ${D.chunk_words} words of script${D.chunks === "scenes" ? ", cut between scenes where possible" : ""}, names masked. Model: ${D.model}. ${multi ? "Films share one set of axes and count equally." : "Source: " + M[0].source + "."}`;
 $("synthetic").hidden = !D.synthetic;
 $("orderBox").open = M.length <= 2;
 $("verdict").hidden = multi; $("verdict").textContent = M[0].verdict.text;

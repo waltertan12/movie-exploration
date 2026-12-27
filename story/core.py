@@ -1,4 +1,5 @@
 """Chunking and the maths. Nothing here knows about files, models or plots."""
+import re
 from collections import Counter
 from dataclasses import dataclass
 
@@ -25,6 +26,44 @@ def chunk(segments, size: int = 200) -> list[Chunk]:
         out.append(Chunk(" ".join(w for w, _ in words[a:b]), heads.most_common(1)[0][0] + more,
                          100 * (a + b) / 2 / len(words)))
     return out
+
+
+def scene_chunk(segments, size: int = 200) -> list[Chunk]:
+    """Chunks of about `size` words that follow the scenes: short scenes are joined, long ones are split between speeches.
+
+    Picks the set of cuts with the lowest total cost. A chunk costs (words / size - 1) squared. A cut costs nothing
+    between scenes, 0.5 inside a scene and 0.6 inside a speech, where it falls between sentences."""
+    atoms, cut = [], []  # pieces that are never split, and what it costs to cut before each
+    for s in segments:
+        words = s.text.split()
+        parts = [p.split() for p in re.split(r"(?<=[.!?])\s+", " ".join(words))] if len(words) > 50 else [words]
+        parts = [p[i:i + 100] for p in parts for i in range(0, len(p), 100)]  # text without full stops
+        for k, p in enumerate(parts):
+            atoms.append((p, s.heading))
+            cut.append(0.6 if k else 0.0 if s.text == s.heading else 0.5)
+    ends = np.cumsum([0] + [len(p) for p, _ in atoms])
+    best, back = [0.0], [0]
+    for j in range(1, len(ends)):
+        options = []
+        for i in range(j - 1, -1, -1):
+            n = ends[j] - ends[i]
+            if n > 3 * size and options:
+                break
+            options.append((best[i] + (cut[i] if i else 0) + (n / size - 1) ** 2, i))
+        cost, i = min(options)
+        best.append(cost)
+        back.append(i)
+    out, j = [], len(atoms)
+    while j:
+        i = back[j]
+        heads = Counter()
+        for p, h in atoms[i:j]:
+            heads[h] += len(p)
+        more = f" (+{len(heads) - 1} more)" if len(heads) > 1 else ""
+        out.append(Chunk(" ".join(w for p, _ in atoms[i:j] for w in p), heads.most_common(1)[0][0] + more,
+                         float(100 * (ends[i] + ends[j]) / 2 / ends[-1])))
+        j = i
+    return out[::-1]
 
 
 def unit(x: np.ndarray) -> np.ndarray:
