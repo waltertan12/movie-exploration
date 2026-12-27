@@ -2,6 +2,7 @@
 
 Run: .venv/bin/python experiments/clusters2.py"""
 import json
+import re
 
 import numpy as np
 from scipy.cluster.hierarchy import fcluster, linkage
@@ -46,6 +47,27 @@ def texts(names):
     return out
 
 
+def words(names):
+    """TF-IDF over whole films: one row per film, one column per word."""
+    vec = TfidfVectorizer(stop_words="english", min_df=3, sublinear_tf=True, token_pattern=r"(?u)\b(?!char_)[a-zA-Z]{3,}\b")
+    w = vec.fit_transform(texts(names)).toarray()
+    return w, vec.get_feature_names_out()
+
+
+# Racial slurs, and script formatting. Still counted when films are compared, only not displayed.
+HIDDEN = re.compile(r"nigg|negro|^(?:cont|continuous|closeup|int|ext|angle|omit)$")
+
+
+def typical(w, vocab, g, n=24):
+    """Words more used in a group than outside it, and used by at least a third of its films. Size 1 is the most typical."""
+    out, shown = [], np.array([not HIDDEN.search(v) for v in vocab])
+    for q in range(1, max(g) + 1):
+        a, b = w[g == q], w[g != q]
+        d = (a.mean(0) - b.mean(0)) * ((a > 0).mean(0) >= 1 / 3) * shown
+        out.append([[str(vocab[i]), round(float(d[i] / d.max()), 2)] for i in np.argsort(-d)[:n]])
+    return out
+
+
 if __name__ == "__main__":
     names, raw, center = stories(), [], core.center
     core.center = lambda x: raw.append(x) or center(x)
@@ -82,9 +104,7 @@ if __name__ == "__main__":
             print(f"  {q} ({(g == q).sum()}): " + ", ".join(ms[i]["title"] for i in np.flatnonzero(g == q)))
         save[name] = dict(likeness=s.tolist(), group=g.tolist())
 
-    vec = TfidfVectorizer(stop_words="english", min_df=3, sublinear_tf=True, token_pattern=r"(?u)\b(?!char_)[a-zA-Z]{3,}\b")
-    w = vec.fit_transform(texts(names)).toarray()
-    vocab = vec.get_feature_names_out()
+    w, vocab = words(names)
     s = cosine(w - w.mean(0))
     g8 = fcluster(linkage(points(s), "ward"), 8, "maxclust")
     print(f"\n=== W1 words ===\n8 groups against content groups: {adjusted_rand_score(g8, content_group):.2f}. Likeness correlates {np.corrcoef(s[up], content[up])[0, 1]:.2f}. C1 {c1(s)[0]}")
@@ -94,19 +114,9 @@ if __name__ == "__main__":
         print(f"  {q} ({(g8 == q).sum()}): " + ", ".join(ms[i]["title"] for i in np.flatnonzero(g8 == q)))
     save["words"] = dict(likeness=s.tolist(), group=g8.tolist())
 
-    def typical(g):
-        """Words more used in a group than outside it, and used by at least a third of its films."""
-        res = []
-        for q in range(1, max(g) + 1):
-            a, b = w[g == q], w[g != q]
-            d = (a.mean(0) - b.mean(0)) * ((a > 0).mean(0) >= 1 / 3)
-            res.append([[vocab[i], round(float(d[i] / d.max()), 2)] for i in np.argsort(-d)[:24]])
-        return res
-
     print("\nTypical words of the content groups")
-    save["cloud"] = {"content": typical(content_group), **{k: typical(np.array(v["group"])) for k, v in save.items()}}
-    for q, words in enumerate(save["cloud"]["content"], 1):
-        print(f"  {q}: " + ", ".join(x for x, _ in words[:14]))
+    for q, found in enumerate(typical(w, vocab, content_group), 1):
+        print(f"  {q}: " + ", ".join(x for x, _ in found[:14]))
     # what each main direction means: the chunks at its two ends
     xs = [center(r) for r in raw]
     print("\nMain directions, most extreme chunk of six films at each end")

@@ -41,3 +41,7 @@ Append only.
 
 ## 2026-12-27: film groups
 - Content groups are more distinct than chance and repeatable. Trajectory groups are neither. The one timing signal came from sequels and remakes: `results/film-groups.md`.
+
+## 2026-12-27: trajectory groups again, plain words, subtracting averages
+- Three more trajectory measures give no real groups. Plain words agree with embeddings on which films are close (0.81), not on the groups (0.25).
+- Subtracting a film's average is what separates trajectory from content: same-world retellings go from 4.5 to 9.4 sd. `results/film-groups.md`.

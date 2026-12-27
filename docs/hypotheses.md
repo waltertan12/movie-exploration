@@ -35,3 +35,5 @@ Hamlet / The Lion King is at chance. Read it as weak. `results/letterboxd-and-re
 **H10. Act breaks fall at 25, 50 and 75%** (S4). **Verdict:** not shown (p = 0.047, limit 0.0125). `results/chunks-and-structure.md`.
 
 **H11. Films form groups** (step 10 in `plan.md`). **Verdict:** by content yes (p = 0.008), with soft edges. By trajectory no. `results/film-groups.md`.
+**H11, second try:** three more trajectory measures also fail. **H12. Plain word counts give the same groups as embeddings.** **Verdict:** no (agreement 0.25, limit 0.4),
+though they agree on which films are close (0.81).

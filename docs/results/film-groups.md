@@ -24,3 +24,34 @@ The same removal leaves the content groups about as distinct (0.089 against 0.06
 
 ## Limits
 Content includes wording, period and script format, not only subject. Group names are interpretation.
+
+## Second try at trajectory, and plain words (step 11 in `plan.md`)
+Rerun: `experiments/clusters2.py`. **No trajectory measure gives real groups.** Limits: p < 0.0125 and agreement above 0.5.
+
+| trajectory measure | C1 silhouette, random cloud | p | C2 odd against even | likeness, odd against even |
+|---|---|---|---|---|
+| five parts | 0.010, 0.017 | 1.00 | 0.05 | 0.51 |
+| shape | 0.021, 0.026 | 0.97 | 0.04 | 0.32 |
+| five main directions | 0.021, 0.029 | 0.99 | 0.08 | 0.41 |
+
+The likeness itself is partly repeatable (0.32 to 0.58), so the lists of closest films hold some information. It is the division into groups that does not hold.
+
+**Plain words see much the same likeness but draw other borders.** TF-IDF likeness correlates 0.81 with content likeness. Its 8 groups agree 0.25 with the content
+groups, below the limit of 0.4, and are not more distinct than random points (p = 0.15). So Walter's idea fails as a rule about groups, and holds for which films are close.
+Words find sequels and same-world retellings more strongly (7.5 and 6.9 sd against 3.7 and 3.3). Neither finds new-world retellings well (1.0 and 1.1 sd).
+
+## What subtracting each film's average does (descriptive, `experiments/subtract_average.py`)
+Walter's question. It was already done in every trajectory score. Snapped score, three ways:
+
+| | correlates with content | 8 groups, odd against even | similar | sequels | same world | new world |
+|---|---|---|---|---|---|---|
+| film's average kept | 0.95 | 0.55 | 2.42 | 4.74 | 4.51 | 1.18 |
+| subtracted | 0.39 | 0.09 | 1.14 | 2.33 | **9.36** | 1.31 |
+| average story subtracted too | 0.41 | 0.14 | 1.25 | 2.84 | **10.38** | 1.21 |
+
+Last four columns: how far known pairs stand out, in sd of all pairs. With the average kept, trajectory is content under another name. Subtracting it halves the
+match of similar films and sequels, and doubles that of retellings in the same world. That is what a measure of events in order should do.
+
+## 3D map
+The third dimension keeps 4 to 7 points more of each film's ten closest films (content: 69% against 64%). A first version kept fewer than 2D, because the default t-SNE
+step size is too large for 111 films in 3D. Fixed in `cluster_page.layout`.

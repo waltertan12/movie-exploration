@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Film map</title>
-<meta name="claude:search" content="Interactive map of 111 film scripts, plays and books, placed near others with similar content and coloured by group. Pick a film to list its closest films by content and by the order of its story. One scatter plot with lists on a plain page.">
+<meta name="claude:search" content="Interactive map of 111 film scripts, plays and books. Choose whether films are grouped by content, by plain words or by the order of their story, switch between a flat and a rotating 3D map, and pick a film to list its closest films. Each group has a word cloud.">
 <style>
 :root {
   color-scheme: light;
@@ -33,6 +33,7 @@ p { margin: 4px 0 12px; }
 .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 24px; margin-top: 16px; }
 section { border-top: 1px solid var(--grid); padding-top: 8px; min-width: 0; }
 .plot { height: 860px; }
+[hidden] { display: none !important; }
 .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; }
 #groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px 24px; }
 ol { margin: 4px 0; padding-left: 1.6em; }
@@ -42,46 +43,65 @@ table { border-collapse: collapse; width: 100%; }
 th, td { text-align: left; vertical-align: top; padding: 6px 12px 6px 0; border-bottom: 1px solid var(--grid); }
 th { white-space: nowrap; font-weight: 600; }
 @media (max-width: 760px) { .grid { grid-template-columns: minmax(0, 1fr); } .plot { height: 440px; } }
+.controls { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; margin: 12px 0; }
+.controls label { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 36px; min-width: 0; max-width: 100%; }
+.cloud { line-height: 1.35; margin: 4px 0; overflow-wrap: anywhere; }
+.cloud span { margin-right: .6em; }
 </style>
 </head>
 <body>
 <main>
 <h1>Films group by content, not by trajectory</h1>
-<p>Content is the overall subject and wording of the script. These groups are more distinct than chance, but their edges are soft. Trajectory, meaning what happens when, gave no groups better than chance, so it is shown only as a list of closest films.</p>
-<section><h2>Map by content</h2><p class="note">Films near each other have similar scripts. Distances across the map mean little, and the axes mean nothing. Click a film to see its closest films.</p><div class="plot" id="map"></div></section>
+<p>Choose how to group the films and judge for yourself. Only the content groups were more distinct than random points. Any grouping method returns groups, so the others can look convincing by accident.</p>
+<div class="controls"><label>Group by <select id="by"></select></label><label><input type="checkbox" id="solid"> 3D map</label></div>
+<p id="about"></p>
+<section><h2>Map</h2><p class="note" id="mapnote"></p><div class="plot" id="map"></div></section>
 <section><h2><label for="film">Closest films to</label> <select id="film"></select></h2>
-<div class="grid"><div><b>By content</b><ol id="content"></ol></div><div><b>By trajectory</b><ol id="path"></ol></div></div>
-<p class="note">Content: 1 is the same, 0 is unrelated. Trajectory: similar content in the same order, up to 15% early or late, after removing what all films share. Its scores run lower, so compare them only with each other.</p></section>
-<section><h2>The groups</h2><p class="note">The names are a reading of each list. The number of groups, eight, was the most allowed and is not a finding.</p><div id="groups"></div></section>
-<p class="note">Data: scripts, plays and books in chunks of about 200 words, names masked. Made by experiments/clusters.py and experiments/cluster_page.py.</p>
+<div class="grid"><div><b id="nearname"></b><ol id="near"></ol></div><div id="other"><b>Content, for comparison</b><ol id="content"></ol></div></div>
+<p class="note">Likeness: higher is closer. Compare scores only within one list.</p></section>
+<section><h2>The groups</h2><p class="note" id="groupnote"></p><div id="groups"></div></section>
+<p class="note">Data: scripts, plays and books in chunks of about 200 words, names masked. Every trajectory has the film's own average and the average of all films removed. Made by experiments/clusters.py, clusters2.py and cluster_page.py.</p>
 </main>
 <script>/*@PLOTLY@*/</script>
 <script>
 {
-const D = /*@DATA@*/, F = D.films, $ = i => document.getElementById(i), css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-const bare = t => t.replace(/ \(\d{4}\)$/, ""), twice = t => F.filter(f => bare(f.title) === bare(t)).length > 1;
-const short = t => (twice(t) ? t : bare(t)).replace("The Lord of the Rings: ", "").replace(/^Star Wars: Episode (\w+) - .*/, "Star Wars $1").replace(/ or: How.*/, "").replace(/^Spider-Man: /, "");
-const order = F.map((_, i) => i).sort((a, b) => F[a].title.localeCompare(F[b].title));
-for (const i of order) $("film").add(new Option(F[i].title, i));
-const pick = i => { $("film").value = i; show(); };
-const link = (i, tail) => { const li = document.createElement("li"), b = document.createElement("button"); b.textContent = F[i].title; b.onclick = () => pick(i); li.append(b, tail); return li; };
-const show = () => { const f = F[$("film").value];
-  for (const k of ["content", "path"]) $(k).replaceChildren(...f[k].map(([j, v]) => link(j, "  " + v.toFixed(2))));
-  Plotly.restyle("map", {x: [[f.x]], y: [[f.y]]}, [D.groups.length]); };
-const draw = () => { const wide = innerWidth > 760;
-  Plotly.react("map", [...D.groups.map((g, k) => { const m = F.map((f, i) => i).filter(i => F[i].g === k);
-    return {type: "scatter", mode: wide ? "markers+text" : "markers", name: g, x: m.map(i => F[i].x), y: m.map(i => F[i].y), customdata: m, hovertext: m.map(i => F[i].title), hovertemplate: "%{hovertext}<extra>" + g + "</extra>",
-      text: m.map(i => short(F[i].title)), textposition: "top center", textfont: {size: 10, color: css("--fg")}, marker: {size: 10, color: css("--s" + k), line: {width: 2, color: css("--bg")}}}; }),
-    {type: "scatter", mode: "markers", x: [], y: [], hoverinfo: "skip", showlegend: false, marker: {size: 18, color: "rgba(0,0,0,0)", line: {width: 2, color: css("--fg")}}}],
-    {margin: {l: 8, r: 8, t: 8, b: 8}, paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)", font: {color: css("--fg"), family: "system-ui, sans-serif"}, hovermode: "closest", dragmode: "pan",
-     legend: {orientation: "h", y: -.02}, xaxis: {visible: false}, yaxis: {visible: false}}, {displayModeBar: false, responsive: true, scrollZoom: false});
-  $("groups").replaceChildren(...D.groups.map((g, k) => { const d = document.createElement("div"), b = document.createElement("b"), s = document.createElement("span"), ul = document.createElement("div");
-    s.className = "dot"; s.style.background = css("--s" + k); b.append(s, g); ul.textContent = order.filter(i => F[i].g === k).map(i => short(F[i].title)).join(", "); d.append(b, ul); return d; }));
+const D = /*@DATA@*/, T = D.titles, $ = i => document.getElementById(i), css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const el = (t, text) => { const e = document.createElement(t); if (text !== undefined) e.textContent = text; return e; };
+const bare = t => t.replace(/ \(\d{4}\)$/, ""), twice = t => T.filter(f => bare(f) === bare(t)).length > 1;
+const short = T.map(t => (twice(t) ? t : bare(t)).replace("The Lord of the Rings: ", "").replace(/^Star Wars: Episode (\w+) - .*/, "Star Wars $1").replace(/ or: How.*/, "").replace(/^Spider-Man: /, ""));
+const order = T.map((_, i) => i).sort((a, b) => T[a].localeCompare(T[b]));
+for (const i of order) $("film").add(new Option(T[i], i));
+D.by.forEach((b, i) => $("by").add(new Option(b.name, i)));
+$("film").value = T.findIndex(t => t.startsWith("Alien ("));
+const now = () => D.by[$("by").value];
+const list = (id, near) => $(id).replaceChildren(...near.map(([j, v]) => { const li = el("li"), b = el("button", T[j]); b.onclick = () => { $("film").value = j; show(); }; li.append(b, "  " + v.toFixed(2)); return li; }));
+const show = () => { const b = now(), i = +$("film").value, three = $("solid").checked, p = (three ? b.solid : b.flat)[i];
+  list("near", b.near[i]); list("content", D.by[0].near[i]); $("nearname").textContent = b.name; $("other").hidden = b === D.by[0];
+  Plotly.restyle("map", three ? {x: [[p[0]]], y: [[p[1]]], z: [[p[2]]], text: [[short[i]]]} : {x: [[p[0]]], y: [[p[1]]]}, [b.groups.length]); };
+let bound = false;
+const draw = () => { const b = now(), three = $("solid").checked, wide = innerWidth > 760, P = three ? b.solid : b.flat, type = three ? "scatter3d" : "scatter";
+  const xyz = m => ({x: m.map(i => P[i][0]), y: m.map(i => P[i][1]), ...(three && {z: m.map(i => P[i][2])})});
+  const traces = b.groups.map((g, k) => { const m = T.map((_, i) => i).filter(i => b.g[i] === k);
+    return {type, mode: wide && !three ? "markers+text" : "markers", name: g, ...xyz(m), customdata: m, hovertext: m.map(i => T[i]), hovertemplate: "%{hovertext}<extra>" + g + "</extra>",
+      text: m.map(i => short[i]), textposition: "top center", textfont: {size: 10, color: css("--fg")}, marker: {size: three ? 6 : 10, color: css("--s" + k), line: {width: three ? 0 : 2, color: css("--bg")}}}; });
+  traces.push({type, mode: three ? "markers+text" : "markers", ...xyz([]), text: [], textposition: "top center", textfont: {size: 13, color: css("--fg")}, hoverinfo: "skip", showlegend: false,
+    marker: three ? {size: 11, symbol: "circle-open", color: css("--fg")} : {size: 18, color: "rgba(0,0,0,0)", line: {width: 2, color: css("--fg")}}});
+  const ax = {showticklabels: false, title: {text: ""}, gridcolor: css("--grid"), zeroline: false, showspikes: false, backgroundcolor: "rgba(0,0,0,0)"};
+  Plotly.react("map", traces, {margin: {l: 8, r: 8, t: 8, b: 8}, paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)", font: {color: css("--fg"), family: "system-ui, sans-serif"}, hovermode: "closest",
+    dragmode: three ? "orbit" : "pan", uirevision: $("by").value + three, legend: {orientation: "h", y: -.02}, ...(three ? {scene: {xaxis: ax, yaxis: ax, zaxis: ax}} : {xaxis: {visible: false}, yaxis: {visible: false}})},
+    {displayModeBar: false, responsive: true, scrollZoom: false});
+  if (!bound) { bound = true; $("map").on("plotly_click", e => { const i = e.points[0].customdata; if (i !== undefined) { $("film").value = i; show(); } }); }
+  $("about").textContent = b.about + (b.real ? " These groups are more distinct than random points, with soft edges." : " These groups are no more distinct than groups cut from random points.")
+    + (b.repeat === null ? "" : ` Grouping the odd and the even chunks of each film separately agrees ${b.repeat.toFixed(2)}, where 1 is the same and 0 is chance.`);
+  $("mapnote").textContent = `Films near each other are alike by this measure. Of each film's ten closest, the 2D map keeps ${Math.round(b.kept[0] * 100)}% and the 3D map ${Math.round(b.kept[1] * 100)}%. The axes mean nothing. ${three ? "Drag to rotate, hover for titles, click" : "Click"} a film to see its closest films.`;
+  $("groupnote").textContent = "Larger words are more typical of the group than of the other films. Slurs and script formatting words are left out. " + (b === D.by[0] ? "The group names are a reading of each list." : "Each group is named after its three most typical words.");
+  $("groups").replaceChildren(...b.groups.map((g, k) => { const d = el("div"), h = el("b"), dot = el("span"), c = el("div"); dot.className = "dot"; dot.style.background = css("--s" + k); h.append(dot, g); c.className = "cloud";
+    c.append(...[...b.cloud[k]].sort((p, q) => p[0].localeCompare(q[0])).flatMap(([t, v]) => { const s = el("span", t); s.style.fontSize = (13 + 17 * Math.max(0, (v - .4) / .6)).toFixed(0) + "px"; return [s, " "]; }));
+    const f = el("div", order.filter(i => b.g[i] === k).map(i => short[i]).join(", ")); f.className = "note"; d.append(h, c, f); return d; }));
   show(); };
 $("film").addEventListener("change", show);
-$("film").value = F.findIndex(f => f.title.startsWith("Alien ("));
+for (const i of ["by", "solid"]) $(i).addEventListener("change", draw);
 draw();
-$("map").on("plotly_click", e => { const i = e.points[0].customdata; if (i !== undefined) pick(i); });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
 matchMedia("(max-width: 760px)").addEventListener("change", draw);
 new MutationObserver(draw).observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme"]});
