@@ -155,12 +155,12 @@ def shape_similarity(a: np.ndarray, b: np.ndarray) -> list[float]:
     return [float(score[0]), float((1 + (score[1:] >= score[0]).sum()) / len(score))]
 
 
-def snap(a: np.ndarray, b: np.ndarray, band: int = 15) -> tuple[list[float], list[list[int]]]:
+def snap(a: np.ndarray, b: np.ndarray, band: int = 15, slide: bool = True) -> tuple[list[float], list[list[int]]]:
     """Dynamic time warping: stretch two timelines so that similar moments line up, at most `band` points apart.
 
     A diagonal step counts twice, so stalling is never free. Returns [mean cosine along the path, p against sliding b
-    round in time and snapping again] and the path as [point in a, point in b] pairs."""
-    n, shifts = len(a), [0, *range(5, len(b) - 4)]
+    round in time and snapping again, 1 if not asked for] and the path as [point in a, point in b] pairs."""
+    n, shifts = len(a), [0, *(range(5, len(b) - 4) if slide else ())]
     cos = np.stack([a @ np.roll(b, k, axis=0).T for k in shifts])  # one layer per slide, solved together
     best = np.full((len(shifts), n, n), -np.inf)
     step = np.zeros((n, n), int)

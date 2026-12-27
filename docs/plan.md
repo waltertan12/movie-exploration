@@ -109,3 +109,22 @@ pair's snapped score in null units: (score - mean of all pairs) / sd of all pair
 that flips under the shifted control too was never solid, and is reported so.
 Expectation: slightly cleaner, and Hamlet / The Lion King still missed.
 Whatever the result, scenes stay the default only if they are not worse.
+
+**Result of step 8:** no detectable difference (`docs/results/chunks-and-structure.md`).
+
+## Step 9: chunk sizes, and structure shared by all films (written 2026-12-26, before any score)
+Walter's questions: which grouping makes the most sense (200, 500, 1,000, mixed), and does any structure emerge?
+All 110 stories used so far go in one set (5,995 pairs), without the duplicate Star Wars. Chunks follow the scenes.
+
+**Sizes.** 200, 500, 1,000 words, and "mixed": the average of the three cosines at each pair of moments. Smoothing stays at 400 words, so sigma is
+2, 0.8 and 0.4 chunks. Otherwise a larger size would also mean more smoothing. Test as in step 8: snapped score in null units for the
+41 listed pairs, each option against 200, Wilcoxon, p < 0.017 because there are three comparisons.
+
+**Structure.** Nothing is listed by hand here. Null: turn every film round in time by its own random amount, 2,000 times. This keeps each
+film's content and smoothness and destroys only what is tied to a position in the story. Judged at 200 words, each at p < 0.0125:
+- **S1, common content by position:** mean path cosine over all pairs. Repeated without the first and last 10%, where titles and credits could cause it.
+- **S2, one common shape:** mean shape similarity over all pairs.
+- **S3, a few types of shape:** share of the three largest eigenvalues of the shape matrix.
+- **S4, act breaks:** how abruptly the text changes at each position (last 8% against next 8%), averaged over films. Is it higher within
+  3 points of 25, 50 and 75% than elsewhere? Null: turn each film's curve round.
+The other sizes are reported, not used to rescue a failed test.
