@@ -97,24 +97,23 @@ def similarity(a: np.ndarray, b: np.ndarray) -> list[float]:
     return [real, float(null.mean()), float(np.quantile(null, 0.975)), float((1 + (null >= real).sum()) / (1 + len(null)))]
 
 
-def shape(t: np.ndarray, gap: int = 10) -> np.ndarray:
-    """Which moments of a timeline are near or far from each other, given how far apart in time they are.
+def shapes(t: np.ndarray, slides=(0,), gap: int = 10) -> np.ndarray:
+    """Which moments of a timeline are near or far from each other, given how far apart in time they are. One row per slide.
 
-    Uses only distances inside one film, so it does not depend on what the text is about."""
-    d = np.linalg.norm(t[:, None] - t[None], axis=2)
-    out = np.full_like(d, np.nan)
-    for k in range(gap, len(t) - gap):
-        i = np.arange(len(t) - k)
-        out[i, i + k] = d[i, i + k] - d[i, i + k].mean()
-    return out[~np.isnan(out)]
+    Uses only distances inside one film, so it does not depend on what the text is about. Rows have mean 0 and length 1."""
+    n, k = len(t), np.asarray(slides)[:, None]
+    lag = np.concatenate([np.full(n - g, g) for g in range(gap, n - gap)])
+    i = np.concatenate([np.arange(n - g) for g in range(gap, n - gap)])
+    d = np.linalg.norm(t[:, None] - t[None], axis=2)[(i - k) % n, (i + lag - k) % n]
+    first = np.flatnonzero(np.diff(lag, prepend=-1))
+    size = np.diff(first, append=len(lag))
+    return unit(d - np.repeat(np.add.reduceat(d, first, axis=1) / size, size, axis=1))
 
 
 def shape_similarity(a: np.ndarray, b: np.ndarray) -> list[float]:
     """Correlation of two shapes, and p against sliding one film round in time."""
-    sa = shape(a)
-    score = lambda k: float(np.corrcoef(sa, shape(np.roll(b, k, axis=0)))[0, 1])
-    real, null = score(0), np.array([score(k) for k in range(5, len(b) - 4)])
-    return [real, float((1 + (null >= real).sum()) / (1 + len(null)))]
+    score = shapes(b, [0, *range(5, len(b) - 4)]) @ shapes(a)[0]
+    return [float(score[0]), float((1 + (score[1:] >= score[0]).sum()) / len(score))]
 
 
 def snap(a: np.ndarray, b: np.ndarray, band: int = 15) -> tuple[list[float], list[list[int]]]:

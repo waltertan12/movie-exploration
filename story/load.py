@@ -36,7 +36,7 @@ _PUNCT = re.compile(r"\s+([,.!?;:])")
 _OPEN_BRACKET = re.compile(r"\(\s+")
 _CLOSE_BRACKET = re.compile(r"\s+\)")
 _HYPHEN = re.compile(r"(?<=[a-z]) - (?=[a-z])")
-_HEADING = re.compile(r"^(?:INT|EXT)(?:/(?:INT|EXT))?\b|^I/E\b|^[IE]\.\s")
+_HEADING = re.compile(r"^(?:ACT|SCENE) [IVX]+\b|^(?:INT|EXT)(?:/(?:INT|EXT))?\b|^I/E\b|^[IE]\.\s")
 _CUE_BRACKET = re.compile(r"\s*\([^()]*\)$")
 _CUE_STAR = re.compile(r"\s*\\?\*$")
 
@@ -160,7 +160,7 @@ def parse_txt(text: str) -> tuple[list[Segment], dict[str, int]]:
             segments.append(Segment(line, line, None))
         elif _is_cue(line) and i + 1 < len(lines) and lines[i + 1].strip():
             flush()
-            cue = _speaker(line) or None
+            cue = _speaker(line).rstrip(".") or None  # printed plays write "HAMLET."
             if cue:
                 speakers[cue] += 1
         else:

@@ -111,3 +111,9 @@ def test_load_local_files(tmp_path):
     movie = load(str(txt))
     assert movie.title == "scene"
     assert movie.segments[0].text == "INT. CAFÉ - DAY"
+
+
+def test_parse_txt_reads_a_printed_play():
+    segments, speakers = parse_txt("ACT I\n\nSCENE I. Elsinore. A platform.\n\nBARNARDO.\nWho’s there?\n\nFRANCISCO.\nNay, answer me.\n")
+    assert speakers == {"BARNARDO": 1, "FRANCISCO": 1}
+    assert segments[-1].text == "FRANCISCO: Nay, answer me." and segments[-1].heading == "SCENE I. Elsinore. A platform."

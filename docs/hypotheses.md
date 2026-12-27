@@ -24,3 +24,5 @@ similar plot, different world.
 
 **H6. Similar films tell the same content at a different pace.** Letting one timeline stretch makes them match. Rule: `plan.md`, step 5.
 **Verdict:** passes (p = 0.0009). For four of six pairs the order of scenes is not shown to matter. `results/heatmaps-and-snapping.md`.
+
+**H7. Retellings in the same world match.** **H8. Retellings in a new world match too.** Rules: `plan.md`, step 7.

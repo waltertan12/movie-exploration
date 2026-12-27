@@ -73,3 +73,18 @@ Rule: same name-shuffling test, names shuffled among all 85 films (without the d
 - **H4 re-test:** holds if the new similar pairs beat shuffled names on shape, p < 0.05.
 - **H6 re-test:** holds if the new similar pairs beat shuffled names on the snapped score, p < 0.05.
 - If one fails, the earlier finding is reported as not repeated.
+
+## Step 7: known retellings (written 2026-12-26, before any result)
+Walter's idea. Films known to share a source are a cleaner test than films people call similar. Lists in `experiments/retellings.py`.
+MovieSum has no Seven Samurai, Magnificent Seven or A Bug's Life. Four originals come from Project Gutenberg.
+- **Same world (7):** both Macbeths, Romeo and Juliet play / 1996 film, both Dunes, King Kongs, Carries, Time Machines, Planets of the Apes.
+- **New world (11):** Hamlet, The Lion King and The Northman (three pairs), Romeo + Juliet / West Side Story, Taming of the Shrew /
+  10 Things I Hate About You, Heart of Darkness / Apocalypse Now, Rear Window / Disturbia, Double Indemnity / Body Heat,
+  It's a Wonderful Life / The Family Man, O Brother / Cold Mountain (both the Odyssey), The Big Sleep / The Big Lebowski.
+  The last four are loose.
+
+Rule: the same name-shuffling test, among these stories and the first 21 films, without the duplicate Star Wars.
+- **H7, same world:** holds if they beat shuffled names on the snapped score, p < 0.05. This is close to a second control.
+- **H8, new world:** the real question. Holds if they beat shuffled names on shape **or** snapped, each at p < 0.025 because there are two chances.
+- If H8 fails, the method follows setting and subject, and does not detect a story as such.
+Known problem: Dune_2021 covers half the book, and plays and books are not formatted like scripts.
