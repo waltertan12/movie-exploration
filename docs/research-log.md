@@ -23,3 +23,7 @@ Append only.
 - Process error: commit 2 of step 4 was made with one failing test. The test used random walks, which share a drift shape.
   Real unrelated films do not. Test data fixed in the next commit, the score is unchanged.
 - Added plots E (components over time) and F (where two films match).
+
+## 2026-12-26, night: heatmaps and snapping
+- Heatmaps G and H use the full vectors, not PCA. Snapping is dynamic time warping within 15%.
+- Similar films match once snapped (H6), and the Pulp Fiction opening / ending prediction passed: `results/heatmaps-and-snapping.md`.

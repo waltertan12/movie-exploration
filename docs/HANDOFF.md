@@ -9,3 +9,5 @@ _2026-12-26, evening. Overwrite when the state changes._
 ## Next, if Walter wants
 1. Test H4 on new plot-alike pairs that were not used so far. Write the list in `plan.md` before the run.
 2. Separate director from genre: same director in different genres, and same genre with different directors.
+3. Acts: find act-like blocks in each film's self heatmap, then align block to block instead of moment to moment.
+4. Characters: presence over time from the masking counts, or a heatmap built only from one character's scenes.

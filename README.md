@@ -3,7 +3,8 @@
 Draws a movie's story as a path through text-embedding space, on one interactive page you can open offline.
 
 First results on 21 films: sequels share content at the same points of the story. Films with a similar plot share the
-shape of the path instead. See [docs/results/shape-and-content.md](docs/results/shape-and-content.md).
+shape of the path, and match in content once one film may run early or late. See
+[shape and content](docs/results/shape-and-content.md) and [heatmaps and snapping](docs/results/heatmaps-and-snapping.md).
 
 ## Setup
 
@@ -44,6 +45,9 @@ which this movie's chunks differ most. They have no fixed meaning: hover over bo
 
 - **E, path over time.** PC1, PC2 and PC3 one at a time, left to right through the story. The easiest plot to compare films in.
 - **F, where two films match** (compare pages). Similarity at each moment, in the full space. Hover to read both scenes.
+- **G, two films against each other** (compare pages). Every moment of one against every moment of the other, in the full space. Red is
+  similar. Red away from the dotted line is a similar scene at a different time. The solid line snaps similar parts together.
+- **H, one film against itself.** Red away from the diagonal means the film returns to something. Red blocks on it are long stretches on one subject.
 
 **Tick "Show shuffled order" before believing a shape.** Smoothing makes a smooth curve out of anything. The grey path
 is the same chunks in random order, smoothed and projected the same way. The page states whether the two differ.

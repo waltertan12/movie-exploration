@@ -23,3 +23,4 @@ similar plot, different world.
 **Verdict:** passes for whole-film likeness (p = 0.0001). "Not the path" is only half right: they do share its shape (H4).
 
 **H6. Similar films tell the same content at a different pace.** Letting one timeline stretch makes them match. Rule: `plan.md`, step 5.
+**Verdict:** passes (p = 0.0009). For four of six pairs the order of scenes is not shown to matter. `results/heatmaps-and-snapping.md`.
