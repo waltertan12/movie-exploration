@@ -79,7 +79,7 @@ summary { cursor: pointer; margin-top: 16px; }
       <output id="sigmaOut"></output></label>
     <label><input type="checkbox" id="shuffle"> Show shuffled order</label>
   </div>
-  <div id="legend" class="multi"></div>
+  <details id="more" class="multi"><summary>Films shown, and add more</summary><div id="legend"></div></details>
   <div class="grid">
     <section><h2>A. Path on PC1 and PC2</h2><div class="plot" id="plotA"></div></section>
     <section><h2>B. Path on PC1, PC2 and PC3</h2><div class="plot" id="plotB"></div></section>
@@ -94,8 +94,10 @@ summary { cursor: pointer; margin-top: 16px; }
   <section class="multi"><h2>Path similarity</h2>
     <p class="note" id="simNote"></p>
     <div class="tablewrap"><table id="pairs"></table></div></section>
-  <section><h2>Real order against 1,000 shuffled orders</h2>
-    <div class="tablewrap"><table id="rows"></table></div></section>
+  <section id="closest" hidden><h2 id="closestTitle"></h2><p class="note">Path: similar content at the same %. Snapped: the same, but one film may run early or late. Shape: turns away and returns at the same times, whatever the content. Whole film: overall subject and voice, ignoring order.</p>
+    <div class="tablewrap"><table id="near"></table></div></section>
+  <section><details id="orderBox"><summary>Real order against 1,000 shuffled orders</summary>
+    <div class="tablewrap"><table id="rows"></table></div></details></section>
   <p class="note" id="foot">Click a point to read it. Arrow keys step to the previous or next chunk.</p>
 </main>
 <div id="reader"><div class="inner" id="readerInner"></div></div>
@@ -141,6 +143,9 @@ M.forEach(m => {
   m.hover = m.pct.map((p, i) => `${head}<b>${esc(m.heading[i])}</b><br>${p1(p)}% through story<br>${wrap(m.snippet[i], 60)}`);
   m.hoverC = m.order.map((c, i) => `${head}<b>${esc(m.heading[c])}</b><br>Shuffled: true position ${p1(m.pct[c])}%, shown at ${p1(m.pct[i])}%<br>${wrap(m.snippet[c], 60)}`);
 });
+const curveOf = r => Array.from(atob(r[8]), c => (c.charCodeAt(0) << 24 >> 24) / 127);
+const pathOf = r => { let i = 0, j = 0; return [[0, 0], ...Array.from(r[11], s => { if (s !== "b") i++; if (s !== "a") j++; return [i, j]; })]; };
+const ALPHA = M.map((_, i) => i).sort((a, b) => M[a].title.replace(/^(The|A) /, "").localeCompare(M[b].title.replace(/^(The|A) /, "")));
 const nearest = (m, pct) => m.pct.reduce((b, p, i) => Math.abs(p - pct) < Math.abs(m.pct[b] - pct) ? i : b, 0);
 
 // ---------- which movies are on, and their colour slot ----------
@@ -156,10 +161,12 @@ const title = M.length > 2 ? "Story paths of " + M.length + " films" : M.map(m =
 document.title = title; $("title").textContent = title;
 $("meta").textContent = `${multi ? "Each point is" : M[0].n + " points, each"} about ${D.chunk_words} words of script, names masked. Model: ${D.model}. ${multi ? "Films share one set of axes and count equally." : "Source: " + M[0].source + "."}`;
 $("synthetic").hidden = !D.synthetic;
+$("orderBox").open = M.length <= 2;
 $("verdict").hidden = multi; $("verdict").textContent = M[0].verdict.text;
 $("variance").textContent = `Variance explained${multi ? " across all films here" : ""}: PC1 + PC2 = ${pc(D.var[0] + D.var[1])}, PC1 + PC2 + PC3 = ${pc(D.var[0] + D.var[1] + D.var[2])}. The rest is not visible in the plots.`;
 document.querySelectorAll(".multi").forEach(e => { e.hidden = !multi; });
 $("sigma").value = D.smooth;
+$("more").open = M.length <= 12;
 const row = (t, cells, tag) => { const tr = t.insertRow(); cells.forEach(c => tr.appendChild(el(tag, c))); return tr; };
 const num = x => Math.abs(x) < 10 ? x.toFixed(3) : String(x);
 row($("rows"), [...(multi ? ["Film"] : []), "Measure", "Real", "Shuffled mean", "Shuffled 95% range", "p"], "th");
@@ -168,19 +175,19 @@ M.forEach(m => m.verdict.rows.forEach(r => row($("rows"), [...(multi ? [m.title]
 // ---------- controls ----------
 const boxes = [];
 if (multi) {
-  for (const id of ["movieA", "movieB"]) M.forEach((m, i) => { const o = el("option", m.title); o.value = i; $(id).appendChild(o); });
+  for (const id of ["movieA", "movieB"]) ALPHA.forEach(i => { const o = el("option", M[i].title); o.value = i; $(id).appendChild(o); });
   $("movieA").value = 0; $("movieB").value = 1;
   const pick = () => { slot.fill(-1); slot[+$("movieA").value] = 0; if (slot[+$("movieB").value] < 0) slot[+$("movieB").value] = 1; update(); };
   $("movieA").addEventListener("change", pick); $("movieB").addEventListener("change", pick);
-  M.forEach((m, i) => {
-    const l = el("label"), box = el("input"), dot = el("span", "", "dot");
+  ALPHA.forEach(i => {
+    const m = M[i], l = el("label"), box = el("input"), dot = el("span", "", "dot");
     box.type = "checkbox"; box.id = "film-" + i;
     box.addEventListener("change", () => {
       if (!box.checked) slot[i] = -1;
       else for (let s = 0; s < MAX; s++) if (!slot.includes(s)) { slot[i] = s; break; }
       update();
     });
-    l.append(box, dot, m.title); $("legend").appendChild(l); boxes.push({ box, dot });
+    l.append(box, dot, m.title); $("legend").appendChild(l); boxes[i] = { box, dot };
   });
 }
 function update() {
@@ -197,9 +204,18 @@ function renderControls() {
     if (slot[i] < 0) dot.style.background = "none";
   });
   const t = $("pairs"); t.textContent = "";
-  row(t, ["Films shown", "Similarity", "Rank among all pairs", "Slid in time, mean", "Slid in time, 97.5%", "p", "Shape similarity", "Shape p", "Snapped similarity", "Snapped p"], "th");
+  row(t, ["Films shown", "Similarity", "Rank among all pairs", "Slid in time, mean", "Slid in time, 97.5%", "p", "Shape similarity", "Shape p", "Snapped similarity", "Snapped p", "Whole film"], "th");
   D.pairs.forEach((r, k) => { if (slot[r[0]] >= 0 && slot[r[1]] >= 0)
-    row(t, [M[r[0]].title + " / " + M[r[1]].title, num(r[2]), `${k + 1} of ${D.pairs.length}`, num(r[3]), num(r[4]), num(r[5]), num(r[6]), num(r[7]), num(r[9]), num(r[10])], "td"); });
+    row(t, [M[r[0]].title + " / " + M[r[1]].title, num(r[2]), `${k + 1} of ${D.pairs.length}`, num(r[3]), num(r[4]), num(r[5]), num(r[6]), num(r[7]), num(r[9]), num(r[10]), num(r[12])], "td"); });
+  const a = shown()[0];
+  $("closest").hidden = M.length < 5 || a === undefined;
+  if (!$("closest").hidden) {
+    $("closestTitle").textContent = "Closest films to " + M[a].title;
+    const mine = D.pairs.filter(r => r[0] === a || r[1] === a), n = $("near"); n.textContent = "";
+    const tops = [2, 9, 6, 12].map(c => [...mine].sort((p, q) => q[c] - p[c]).map(r => `${M[r[0] === a ? r[1] : r[0]].title}  ${r[c].toFixed(2)}`));
+    row(n, ["", "Path", "Snapped", "Shape", "Whole film"], "th");
+    for (let k = 0; k < Math.min(8, mine.length); k++) row(n, [String(k + 1), ...tops.map(t => t[k])], "td");
+  }
   $("simNote").textContent = `Average cosine between the two paths at the same % through the story, in the full embedding space, at smoothing ${D.smooth}. 1 is identical, 0 is unrelated. "Slid in time" repeats it with one film started at another point, so a low p means that the timing matches, not only the subject. Shape similarity ignores the subject: it asks whether both films move away from and return to earlier material at the same times. Snapped similarity lets one film run up to 15% early or late to find its best match. It is always higher, so compare it only with other snapped scores.`;
 }
 
@@ -265,7 +281,7 @@ function timeTraces(paths, showCtl, cs) {
 function renderMatch(L, ax2, cs, cfg) {
   const [a, b] = shown(), r = D.pairs.find(r => (r[0] === a && r[1] === b) || (r[0] === b && r[1] === a));
   $("matchNote").textContent = r ? `${M[a].title} and ${M[b].title}: cosine at the same % through the story, in the full space, at smoothing ${D.smooth}. Above 0 they are doing similar things, 0 is unrelated. Hover to read both scenes.` : "Show two films to compare them.";
-  const y = r ? r[8] : [], x = y.map((_, i) => 100 * i / (y.length - 1)), ia = r ? x.map(p => nearest(M[a], p)) : [], ib = r ? x.map(p => nearest(M[b], p)) : [];
+  const y = r ? curveOf(r) : [], x = y.map((_, i) => 100 * i / (y.length - 1)), ia = r ? x.map(p => nearest(M[a], p)) : [], ib = r ? x.map(p => nearest(M[b], p)) : [];
   const part = (k, i) => `<b>${esc(M[k].title)}</b><br>${esc(M[k].heading[i])}<br>${wrap(M[k].snippet[i], 60)}`;
   const tr = [{ type: "scatter", mode: "lines", fill: "tozeroy", x, y, text: y.map((v, i) => `${p1(x[i])}% through story, similarity ${v.toFixed(2)}<br>${part(a, ia[i])}<br>${part(b, ib[i])}`), ...HOVER, meta: { m: a, at: ia }, line: { color: cs.fg2, width: 2 } }];
   if (sel) { const p = M[sel.m].pct[sel.i]; tr.push({ type: "scatter", mode: "lines", x: [p, p], y: [Math.min(0, ...y), Math.max(0, ...y)], hoverinfo: "skip", line: { color: cs.fg, width: 1.5, dash: "dot" } }); }
@@ -305,7 +321,7 @@ function renderHeat(sigma, L, ax2, cs, cfg) {
   if (!multi) return;
   const r = b !== undefined && D.pairs.find(r => (r[0] === a && r[1] === b) || (r[0] === b && r[1] === a));
   $("crossNote").textContent = r ? `Red means similar scenes, even at different times. The dotted line is the same % in both. The solid line snaps similar parts together, at smoothing ${D.smooth}. Hover to read both scenes below.` : "Show two films to compare them.";
-  if (r) heat("plotG", a, b, sigma, r[0] === a ? r[11] : r[11].map(p => [p[1], p[0]]), L, ax2, cs, cfg);
+  if (r) heat("plotG", a, b, sigma, r[0] === a ? pathOf(r) : pathOf(r).map(p => [p[1], p[0]]), L, ax2, cs, cfg);
 }
 const span = as => { let lo = Infinity, hi = -Infinity; for (const a of as) for (const x of a) { if (x < lo) lo = x; if (x > hi) hi = x; } return hi - lo || 1; };
 function render() {

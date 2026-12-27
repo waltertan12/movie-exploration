@@ -4,6 +4,7 @@ import base64
 import re
 import sys
 import webbrowser
+from concurrent.futures import ProcessPoolExecutor
 from itertools import combinations
 from pathlib import Path
 
@@ -45,22 +46,38 @@ def pack(x: np.ndarray) -> str:
     return base64.b64encode(np.round(x / np.abs(x).max() * 127).astype(np.int8).tobytes()).decode()
 
 
-def build(names: list[str], a) -> Path:
-    movies, xs, _ = zip(*(prepare(n, a) for n in names))
+def compare(a: np.ndarray, b: np.ndarray) -> list:
+    """All scores for two timelines. The curve and the snapped path are packed, since a page can hold thousands of pairs."""
+    snapped, path = core.snap(a, b)
+    steps = "".join({(1, 1): "d", (1, 0): "a", (0, 1): "b"}[q[0] - p[0], q[1] - p[1]] for p, q in zip(path, path[1:]))
+    curve = base64.b64encode(np.round((a * b).sum(1) * 127).astype(np.int8).tobytes()).decode()
+    return [*core.similarity(a, b), *core.shape_similarity(a, b), curve, *snapped, steps]
+
+
+def build(names: list[str], a) -> tuple[Path, list]:
+    movies, xs, means = zip(*(prepare(n, a) for n in names))
     if len({m["title"] for m in movies}) < len(movies):
         raise ValueError("The same movie is listed twice.")
     coords, var = core.pca(xs)
     for m, x, c in zip(movies, xs, coords):
-        m.update(coords=c.tolist(), vectors=pack(x), verdict=core.order_test(x, c, a.smooth))
+        m.update(coords=c.round(4).tolist(), verdict=core.order_test(x, c, a.smooth))
         if a.synthetic_vectors:
             m["verdict"]["text"] = "Layout check only. These vectors are a random walk that ignores the script, so no number here means anything."
     lines = [core.timeline(x, m["pct"], a.smooth) for m, x in zip(movies, xs)]
-    pairs = []
-    for i, j in combinations(range(len(xs)), 2):
-        snapped, path = core.snap(lines[i], lines[j])
-        pairs.append([i, j, *core.similarity(lines[i], lines[j]), *core.shape_similarity(lines[i], lines[j]),
-                      (lines[i] * lines[j]).sum(1).round(3).tolist(), *snapped, path])
-    pairs.sort(key=lambda r: -r[2])
+    means = np.stack(means)
+    whole = core.unit(means - means.mean(0))
+    ij = list(combinations(range(len(xs)), 2))
+    with ProcessPoolExecutor(12) as pool:
+        scores = pool.map(compare, [lines[i] for i, _ in ij], [lines[j] for _, j in ij], chunksize=8)
+        pairs = sorted(([i, j, *s, float(whole[i] @ whole[j])] for (i, j), s in zip(ij, scores)), key=lambda r: -r[2])
+    if len(xs) > 30:  # keep the page small: the 256 strongest directions are enough to draw heatmaps
+        packed = core.pca(xs, 256)[0]
+        err = max(np.abs(core.unit(p) @ core.unit(p).T - x @ x.T).mean() for p, x in zip(packed, xs))
+        print(f"Heatmaps on the page use 256 of {xs[0].shape[1]} dimensions. Largest mean error in cosine for a film: {err:.3f}")
+    else:
+        packed = xs
+    for m, x in zip(movies, packed):
+        m["vectors"] = pack(x)
     name = a.out or ("compare_" if len(movies) > 1 else "") + "_vs_".join(m["title"] for m in movies)[:100]
     out = ROOT / "out" / (re.sub(r"[^\w-]+", "_", name).strip("_") + ("_SYNTHETIC" if a.synthetic_vectors else "") + ".html")
     out.parent.mkdir(exist_ok=True)
@@ -71,10 +88,10 @@ def build(names: list[str], a) -> Path:
         print(f"{m['title']}: {m['verdict']['text']}")
         for r in m["verdict"]["rows"]:
             print(f"  {r[0]}: real {r[1]:.4f}, shuffled {r[2]:.4f} [{r[3]:.4f}, {r[4]:.4f}], p = {r[5]:.3f}")
-    for k, (i, j, score, mean, high, p, shape, shape_p, _, snapped, snap_p, _) in enumerate(pairs, 1):
-        print(f"{k:3}. similarity {score:+.3f} (slid in time {mean:+.3f}, 97.5% {high:+.3f}, p = {p:.2f}), shape {shape:+.3f} (p = {shape_p:.2f}), snapped {snapped:+.3f} (p = {snap_p:.2f})  {movies[i]['title']} / {movies[j]['title']}")
+    for k, (i, j, score, mean, high, p, shape, shape_p, _, snapped, snap_p, _, whole) in enumerate(pairs[:200], 1):
+        print(f"{k:3}. similarity {score:+.3f} (slid in time {mean:+.3f}, 97.5% {high:+.3f}, p = {p:.2f}), shape {shape:+.3f} (p = {shape_p:.2f}), snapped {snapped:+.3f} (p = {snap_p:.2f}), whole film {whole:+.3f}  {movies[i]['title']} / {movies[j]['title']}")
     print(f"Wrote {out}")
-    return out
+    return out, pairs
 
 
 def main() -> int:
@@ -96,7 +113,7 @@ def main() -> int:
         if a.cmd == "list":
             print("\n".join(load.search(a.term)) or "No match")
         else:
-            out = build(a.movies, a)
+            out, _ = build(a.movies, a)
             if a.open:
                 webbrowser.open(out.as_uri())
     except (ValueError, RuntimeError, FileNotFoundError, embed.NoAccess) as e:

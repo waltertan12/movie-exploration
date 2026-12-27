@@ -57,3 +57,19 @@ Snapping always raises the score, so only the comparison between pairs counts.
 
 **Self heatmap, prediction.** Pulp Fiction opens and closes in the same coffee shop. Mean cosine between chunks in the first 5% and
 the last 8%, no smoothing, should be in the top 5% of equally sized blocks in the film that are at least 20% apart.
+
+## Step 6: Letterboxd films, and a re-test on new pairs (written 2026-12-26, before any result)
+Added: every film in the first 250 of Letterboxd's Top 500 that MovieSum has (70, list in `experiments/letterboxd.tsv`). With the
+first 21 films that makes 86. Settings unchanged.
+
+New pairs, chosen from general knowledge before embedding the new films:
+- **Similar:** Alien / The Thing (crew trapped with a creature), Se7en / The Silence of the Lambs (hunt for a killer),
+  Schindler's List / The Pianist (Holocaust survival), The Shawshank Redemption / One Flew Over the Cuckoo's Nest (man against
+  an institution), The Shawshank Redemption / The Green Mile (prison, same author and director), Dead Poets Society / Good Will Hunting
+  (mentor), Double Indemnity / Chinatown (noir), Amadeus / The Prestige (rivals), Barry Lyndon / There Will Be Blood (rise and fall).
+- **Sequels:** the three pairs of The Lord of the Rings, the two Spider-Verse films, Star Wars IV / The Empire Strikes Back.
+
+Rule: same name-shuffling test, names shuffled among all 85 films (without the duplicate Star Wars).
+- **H4 re-test:** holds if the new similar pairs beat shuffled names on shape, p < 0.05.
+- **H6 re-test:** holds if the new similar pairs beat shuffled names on the snapped score, p < 0.05.
+- If one fails, the earlier finding is reported as not repeated.
