@@ -6,6 +6,9 @@ Results so far, on 111 films, plays and books: the method recognises the same st
 with a similar plot match mostly because they are about similar things. A story moved to a new setting is usually missed: Hamlet and The Lion King
 score no better than chance. See [Letterboxd films and retellings](docs/results/letterboxd-and-retellings.md).
 
+All films do share a faint common order, in two halves, strong enough to tell roughly early from late in an unseen film. See
+[chunks and structure](docs/results/chunks-and-structure.md).
+
 ## Setup
 
     python3 -m venv .venv
@@ -27,13 +30,13 @@ once. Only speaker names and capitalised words are sent, not the script.
     .venv/bin/python trajectory.py plot path/to/file.srt
     .venv/bin/python trajectory.py compare "Alien_1979" "Aliens" "The Godfather_1972"
 
-Options: `--chunk-words 200`, `--smooth 2` (also a slider), `--out name`, `--show-masking` (check the name list).
+Options: `--chunk-words 200`, `--chunks scenes` (or `words`, which ignores scenes), `--smooth 2` (also a slider), `--out name`, `--show-masking` (check the name list).
 `--synthetic-vectors` uses made-up vectors to check the layout. Its page is marked and means nothing.
 Pages go to `out/`. Names and vectors are cached in `cache/`, so replotting skips both steps.
 
 ## How to read each plot
 
-Each point is about 200 words of script. Points close together have similar text. PC1 to PC3 are the directions in
+Each point is about 200 words of script, cut between scenes where possible. Points close together have similar text. PC1 to PC3 are the directions in
 which this movie's chunks differ most. They have no fixed meaning: hover over both ends of an axis to see what it separates.
 
 - **A, 2D path.** Loops mean the story returned to similar material. Check the variance line first: if two components

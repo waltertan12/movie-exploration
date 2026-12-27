@@ -33,3 +33,8 @@ Append only.
 - Same-world retellings match strongly. New-world retellings pass the written rule through three pairs: `results/letterboxd-and-retellings.md`.
 - MovieSum has the 2002 Time Machine script under both years. Found because the score was exactly 1.000. Pair removed, test rerun.
 - Names are now asked for in parallel and the model loads once: 86 films take about 3 minutes. Embedding runs on the GPU.
+
+## 2026-12-26, 22:30: scene chunks, chunk sizes, shared structure
+- Cutting at scenes, and 500, 1,000 or mixed words, do not separate known pairs detectably better than 200.
+- First structure not chosen by hand: a common order of content in two halves, which also places films left out of the average.
+  No common act breaks or story types: `results/chunks-and-structure.md`.

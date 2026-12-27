@@ -30,3 +30,6 @@ similar plot, different world.
 **H7. Retellings in the same world match.** **H8. Retellings in a new world match too.** Rules: `plan.md`, step 7.
 **Verdict H7:** passes (p = 0.0001), also with subject removed. **Verdict H8:** passes as written (snapped, p = 0.012), but three pairs carry it and
 Hamlet / The Lion King is at chance. Read it as weak. `results/letterboxd-and-retellings.md`.
+
+**H9. Films share an order of content, whatever the story** (S1 in `plan.md`, step 9). **Verdict:** passes (p = 0.0005) and predicts films left out. Small.
+**H10. Act breaks fall at 25, 50 and 75%** (S4). **Verdict:** not shown (p = 0.047, limit 0.0125). `results/chunks-and-structure.md`.

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The average story</title>
+<meta name="claude:search" content="Interactive heatmaps that place every moment of a film script on the average story learned from the other films. Pick a film to see whether it follows the common order, and hover to read the scene. Two charts and a short summary on a plain page.">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #ffffff; --fg: #191919; --fg2: #666666; --grid: #e4e4e4; --control: #8a8a8a; --critical: #c42d2e;
+  --s0: #257de0; --s1: #f47230; --s2: #00b894; --s3: #f2a600; --s4: #ee7fac; --s5: #008a17; --s6: #6a4ce2; --s7: #ec4647;
+}
+@media (prefers-color-scheme: dark) {
+:root:not([data-theme="light"]) {
+  color-scheme: dark;
+  --bg: #191919; --fg: #efefef; --fg2: #9c9c9c; --grid: #3a3a3a; --control: #8c8c8c; --critical: #f0696a;
+  --s0: #338ced; --s1: #e76624; --s2: #00a888; --s3: #d28e05; --s4: #e24d8b; --s5: #0aac23; --s6: #9887ef; --s7: #eb6263;
+}
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #191919; --fg: #efefef; --fg2: #9c9c9c; --grid: #3a3a3a; --control: #8c8c8c; --critical: #f0696a;
+  --s0: #338ced; --s1: #e76624; --s2: #00a888; --s3: #d28e05; --s4: #e24d8b; --s5: #0aac23; --s6: #9887ef; --s7: #eb6263;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, sans-serif; }
+main { max-width: 1240px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 1.5rem; margin: 0 0 4px; }
+h2 { font-size: 1rem; margin: 0 0 4px; }
+p { margin: 4px 0 12px; }
+.note { color: var(--fg2); }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 24px; margin-top: 16px; }
+section { border-top: 1px solid var(--grid); padding-top: 8px; min-width: 0; }
+.plot { height: 420px; }
+select { font: inherit; max-width: 100%; min-height: 36px; background: var(--bg); color: var(--fg); }
+#text { min-height: 6em; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; vertical-align: top; padding: 6px 12px 6px 0; border-bottom: 1px solid var(--grid); }
+th { white-space: nowrap; font-weight: 600; }
+@media (max-width: 760px) { .grid { grid-template-columns: minmax(0, 1fr); } .plot { height: 360px; } }
+</style>
+</head>
+<body>
+<main>
+<h1>Films share a faint common order</h1>
+<p id="lead"></p>
+<div class="grid">
+<section><h2>All films together</h2><p class="note">Red along the diagonal means that moments fit the average story best at their own place in it.</p><div class="plot" id="all"></div></section>
+<section><h2><label for="film">One film</label> <select id="film"></select></h2><p class="note" id="fit"></p><div class="plot" id="one"></div><p id="text" class="note">Hover or tap the chart to read the script at that moment.</p></section>
+</div>
+<section><h2>What the average story contains</h2>
+<p class="note">A reading of the scenes closest to each part of the average. The wording is an interpretation, not a measurement.</p>
+<table>
+<tr><th>Start</th><td>A place seen from outside, often by day. Crowds, streets, songs, a routine under way.</td></tr>
+<tr><th>5 to 20%</th><td>Introductions at work: offices, bars, a boss, an interview.</td></tr>
+<tr><th>20 to 40%</th><td>Small talk and daily business between people who are getting to know each other.</td></tr>
+<tr><th>40 to 60%</th><td>Two people arguing about what to do, or whether to trust each other. The weakest part.</td></tr>
+<tr><th>60 to 80%</th><td>Night. Someone leaves, returns, waits or is found.</td></tr>
+<tr><th>80 to 95%</th><td>Violence, injury, panic, someone running.</td></tr>
+<tr><th>End</th><td>The aftermath: a body, a goodbye, someone looking on.</td></tr>
+</table></section>
+<p class="note">Data: 111 scripts, plays and books, embedded in chunks of about 200 words that follow the scenes, names masked. Made by experiments/arc_page.py.</p>
+</main>
+<script>/*@PLOTLY@*/</script>
+<script>
+{
+const D = /*@DATA@*/, $ = i => document.getElementById(i), css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const y = D.mean.map((_, i) => i * 5 + 2.5), x = D.mean[0].map((_, i) => i + .5);
+const draw = (id, z, top, text) => Plotly.react(id, [{type: "heatmap", x, y, z, zmin: -top, zmax: top, text,
+  colorscale: [[0, "#1f5fb4"], [.25, "#86b6ef"], [.5, css("--bg")], [.75, "#f2a3a3"], [1, "#c42d2e"]],
+  hovertemplate: "%{x:.0f}% through the film<br>%{y:.0f}% of the average story<br>cosine %{z:.2f}<extra></extra>", colorbar: {thickness: 10, title: {text: "Cosine", side: "right"}}},
+  {x: [0, 100], y: [0, 100], mode: "lines", line: {color: css("--fg"), width: 1, dash: "dot"}, hoverinfo: "skip", showlegend: false}],
+  {margin: {l: 52, r: 8, t: 8, b: 44}, paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: css("--bg"), font: {color: css("--fg"), family: "system-ui, sans-serif"},
+   xaxis: {title: {text: "Through the film, %"}, range: [0, 100], showgrid: false, zeroline: false}, yaxis: {title: {text: "Average story, %"}, range: [100, 0], showgrid: false, zeroline: false}},
+  {displayModeBar: false, responsive: true});
+$("lead").textContent = `For each film, the average of the other films was computed, leaving out its sequels and retellings. Each moment was then matched to the part of that average it resembles most. The matched place and the true place correlate ${D.median.toFixed(2)} in the middle film, where 0 is no shared order and 1 is a perfect match.`;
+D.films.forEach((f, i) => $("film").add(new Option(`${f.title} (${f.r.toFixed(2)})`, i)));
+const show = () => { const f = D.films[$("film").value]; draw("one", f.z, .5);
+  $("fit").textContent = `Matched and true place correlate ${f.r.toFixed(2)}. Films are listed from most to least typical.`;
+  $("text").textContent = "Hover or tap the chart to read the script at that moment."; };
+const all = () => { draw("all", D.mean, .2); show(); };
+$("film").addEventListener("change", show);
+all();
+for (const e of ["plotly_hover", "plotly_click"]) $("one").on(e, d => { const k = Math.min(99, Math.floor(d.points[0].x)); $("text").textContent = `${k}%: ${D.films[$("film").value].text[k]}…`; });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", all);
+new MutationObserver(all).observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme"]});
+}
+</script>
+</body>
+</html>
