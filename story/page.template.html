@@ -39,6 +39,7 @@ h2 { font-size: 1rem; margin: 0 0 4px; }
 .wide { grid-column: 1 / -1; }
 #plotE { height: 560px; }
 #plotF { height: 280px; }
+#plotG, #plotH { height: 520px; }
 section { min-width: 0; border-top: 1px solid var(--grid); padding-top: 8px; }
 table { border-collapse: collapse; font-size: 0.9rem; width: 100%; }
 th, td { text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--grid); }
@@ -86,6 +87,8 @@ summary { cursor: pointer; margin-top: 16px; }
     <section><h2>D. Speed between neighbouring chunks</h2><div class="plot" id="plotD"></div></section>
     <section class="wide"><h2>E. Path over time, one component at a time</h2><div class="plot" id="plotE"></div></section>
     <section class="wide multi"><h2>F. Where the two films match</h2><p class="note" id="matchNote"></p><div class="plot" id="plotF"></div></section>
+    <section class="multi"><h2>G. Every moment of one film against every moment of the other</h2><p class="note" id="crossNote"></p><div class="plot" id="plotG"></div></section>
+    <section id="secH"><h2>H. One film against itself</h2><p class="note" id="selfNote"></p><div class="plot" id="plotH"></div></section>
   </div>
   <p class="note">Axis ranges refit to the smoothed points. Zoom and camera stay where you put them. The shuffled control is the same chunks in random order, smoothed and projected the same way.</p>
   <section class="multi"><h2>Path similarity</h2>
@@ -194,10 +197,10 @@ function renderControls() {
     if (slot[i] < 0) dot.style.background = "none";
   });
   const t = $("pairs"); t.textContent = "";
-  row(t, ["Films shown", "Similarity", "Rank among all pairs", "Slid in time, mean", "Slid in time, 97.5%", "p", "Shape similarity", "Shape p"], "th");
+  row(t, ["Films shown", "Similarity", "Rank among all pairs", "Slid in time, mean", "Slid in time, 97.5%", "p", "Shape similarity", "Shape p", "Snapped similarity", "Snapped p"], "th");
   D.pairs.forEach((r, k) => { if (slot[r[0]] >= 0 && slot[r[1]] >= 0)
-    row(t, [M[r[0]].title + " / " + M[r[1]].title, num(r[2]), `${k + 1} of ${D.pairs.length}`, num(r[3]), num(r[4]), num(r[5]), num(r[6]), num(r[7])], "td"); });
-  $("simNote").textContent = `Average cosine between the two paths at the same % through the story, in the full embedding space, at smoothing ${D.smooth}. 1 is identical, 0 is unrelated. "Slid in time" repeats it with one film started at another point, so a low p means that the timing matches, not only the subject. Shape similarity ignores the subject: it asks whether both films move away from and return to earlier material at the same times.`;
+    row(t, [M[r[0]].title + " / " + M[r[1]].title, num(r[2]), `${k + 1} of ${D.pairs.length}`, num(r[3]), num(r[4]), num(r[5]), num(r[6]), num(r[7]), num(r[9]), num(r[10])], "td"); });
+  $("simNote").textContent = `Average cosine between the two paths at the same % through the story, in the full embedding space, at smoothing ${D.smooth}. 1 is identical, 0 is unrelated. "Slid in time" repeats it with one film started at another point, so a low p means that the timing matches, not only the subject. Shape similarity ignores the subject: it asks whether both films move away from and return to earlier material at the same times. Snapped similarity lets one film run up to 15% early or late to find its best match. It is always higher, so compare it only with other snapped scores.`;
 }
 
 // ---------- figures ----------
@@ -268,6 +271,42 @@ function renderMatch(L, ax2, cs, cfg) {
   if (sel) { const p = M[sel.m].pct[sel.i]; tr.push({ type: "scatter", mode: "lines", x: [p, p], y: [Math.min(0, ...y), Math.max(0, ...y)], hoverinfo: "skip", line: { color: cs.fg, width: 1.5, dash: "dot" } }); }
   Plotly.react("plotF", tr, { ...L(), hovermode: "x", hoverdistance: -1, xaxis: ax2("% through story", { range: [0, 100] }), yaxis: ax2("Similarity") }, cfg);
 }
+// Heatmaps: cosine between any two chunks, from the full vectors, smoothed like the paths.
+function vectors(m, sigma) {
+  if (!m.raw) { const s = atob(m.vectors), v = Int8Array.from(s, c => c.charCodeAt(0)), d = v.length / m.n; m.raw = Array.from({ length: m.n }, (_, i) => Float32Array.from(v.subarray(i * d, (i + 1) * d))); }
+  if (m.vs === sigma) return m.v;
+  const r = Math.floor(3 * sigma), d = m.raw[0].length;
+  m.v = m.raw.map((_, i) => {
+    const o = new Float32Array(d);
+    for (let k = Math.max(0, i - r); k <= Math.min(m.n - 1, i + r); k++) { const w = sigma ? Math.exp(-((k - i) ** 2) / (2 * sigma * sigma)) : 1, x = m.raw[k]; for (let q = 0; q < d; q++) o[q] += w * x[q]; }
+    let len = 0; for (const x of o) len += x * x; len = Math.sqrt(len) || 1;
+    return o.map(x => x / len);
+  });
+  m.vs = sigma; return m.v;
+}
+const DIV = { light: ["#1757ac", "#84b9f3", "#ededed", "#f5a3a0", "#b32527"], dark: ["#84b9f3", "#1b64be", "#2c2c2c", "#b5383a", "#f5a3a0"] };
+function heat(id, ky, kx, sigma, path, L, ax2, cs, cfg) {
+  const A = M[ky], B = M[kx], va = vectors(A, sigma), vb = vectors(B, sigma), far = [];
+  const z = va.map((a, i) => vb.map((b, j) => { let s = 0; for (let q = 0; q < a.length; q++) s += a[q] * b[q]; if (ky !== kx || Math.abs(A.pct[i] - B.pct[j]) > 10) far.push(Math.abs(s)); return s; }));
+  const top = far.sort((a, b) => a - b)[Math.floor(far.length * 0.99)] || 1; // the colour range ignores the trivial diagonal
+  const c = DIV[cs.bg === "#191919" ? "dark" : "light"], short = m => m.title.length > 34 ? m.title.slice(0, 33) + "…" : m.title;
+  const tr = [{ type: "heatmap", x: B.pct, y: A.pct, z, zmin: -top, zmax: top, colorscale: c.map((v, i) => [i / 4, v]), meta: { heat: [ky, kx] },
+    hovertemplate: "%{y:.0f}% down, %{x:.0f}% across<br>similarity %{z:.2f}<extra></extra>", colorbar: { title: { text: "Cosine" }, thickness: 10, len: 0.6, outlinewidth: 0 } }];
+  if (path) tr.push({ type: "scatter", mode: "lines", x: [0, 100], y: [0, 100], hoverinfo: "skip", line: { color: cs.fg2, width: 1, dash: "dot" } },
+    { type: "scatter", mode: "lines", x: path.map(p => p[1] * 100 / 99), y: path.map(p => p[0] * 100 / 99), hoverinfo: "skip", line: { color: cs.fg, width: 2.5 } });
+  if (sel) { const at = m => m === sel.m ? M[m].pct[sel.i] : M[m].pct[nearest(M[m], M[sel.m].pct[sel.i])];
+    tr.push({ type: "scatter", mode: "markers", x: [at(kx)], y: [at(ky)], hoverinfo: "skip", marker: { symbol: "circle-open", size: 13, color: cs.fg, line: { color: cs.fg, width: 3 } } }); }
+  Plotly.react(id, tr, { ...L(), xaxis: ax2(short(B) + ", %", { range: [0, 100], constrain: "domain" }), yaxis: ax2(short(A) + ", %", { range: [100, 0], scaleanchor: "x", constrain: "domain" }) }, cfg);
+}
+function renderHeat(sigma, L, ax2, cs, cfg) {
+  const [a, b] = shown();
+  $("selfNote").textContent = a === undefined ? "" : `${M[a].title}. Start is top left. Red off the diagonal means the film returns to similar material. Red squares on the diagonal are stretches that stay on one subject.`;
+  if (a !== undefined) heat("plotH", a, a, sigma, null, L, ax2, cs, cfg);
+  if (!multi) return;
+  const r = b !== undefined && D.pairs.find(r => (r[0] === a && r[1] === b) || (r[0] === b && r[1] === a));
+  $("crossNote").textContent = r ? `Red means similar scenes, even at different times. The dotted line is the same % in both. The solid line snaps similar parts together, at smoothing ${D.smooth}. Hover to read both scenes below.` : "Show two films to compare them.";
+  if (r) heat("plotG", a, b, sigma, r[0] === a ? r[11] : r[11].map(p => [p[1], p[0]]), L, ax2, cs, cfg);
+}
 const span = as => { let lo = Infinity, hi = -Infinity; for (const a of as) for (const x of a) { if (x < lo) lo = x; if (x > hi) hi = x; } return hi - lo || 1; };
 function render() {
   const sigma = +$("sigma").value, showCtl = $("shuffle").checked;
@@ -290,6 +329,8 @@ function render() {
   Plotly.react("plotE", timeTraces(paths, showCtl, cs), { ...L(), hoverdistance: 80, xaxis: ax2("% through story", { range: [0, 100], anchor: "y3" }),
     yaxis: ax2(ax(0), { domain: [0.7, 1] }), yaxis2: ax2(ax(1), { domain: [0.35, 0.65] }), yaxis3: ax2(ax(2), { domain: [0, 0.3] }) }, cfg);
   if (multi) { renderMatch(L, ax2, cs, cfg); bind("plotF"); }
+  renderHeat(sigma, L, ax2, cs, cfg);
+  for (const id of ["plotG", "plotH"]) if ($(id).data) bindHeat(id);
   for (const id of ["plotA", "plotB", "plotC", "plotD", "plotE"]) bind(id);
   renderControls(); renderReader();
 }
@@ -307,16 +348,25 @@ function bind(id) {
   g.addEventListener("pointerdown", e => { down = { x: e.clientX, y: e.clientY, p: hovered }; }, true);
   window.addEventListener("pointerup", e => { if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 5) pick(down.p); down = null; }, true);
 }
+function bindHeat(id) {
+  const g = $(id);
+  if (g._bound) return; g._bound = true;
+  const cell = e => { const p = e.points.find(p => p.data.meta); return p && [[p.data.meta.heat[0], p.pointIndex[0]], [p.data.meta.heat[1], p.pointIndex[1]]]; };
+  g.on("plotly_hover", e => { const c = cell(e); if (c) showScenes(c); });
+  g.on("plotly_click", e => { const c = cell(e); if (c) { select(...c[0]); showScenes(c); } });
+}
+function showScenes(list) {
+  const box = $("readerInner"); box.textContent = "";
+  for (const [k, i] of list) { const m = M[k], d = el("div");
+    d.append(el("b", m.heading[i] || "No heading"), el("div", `${multi ? m.title + ", " : ""}${p1(m.pct[i])}% through story, chunk ${i + 1} of ${m.n}`, "sub"), el("div", m.snippet[i]));
+    box.appendChild(d); }
+}
 function select(m, i) { sel = { m, i: Math.max(0, Math.min(M[m].n - 1, i)) }; render(); }
 function renderReader() {
   const box = $("readerInner"); box.textContent = "";
   if (!sel) { box.appendChild(el("div", "Click a point in any plot to read that chunk" + (multi ? " and what happens at the same % in the other films." : "."), "sub")); return; }
   const at = M[sel.m].pct[sel.i];
-  [sel.m, ...shown().filter(k => k !== sel.m)].slice(0, innerWidth < 760 ? 2 : 3).forEach(k => {
-    const m = M[k], i = k === sel.m ? sel.i : nearest(m, at), d = el("div");
-    d.append(el("b", m.heading[i] || "No heading"), el("div", `${multi ? m.title + ", " : ""}${p1(m.pct[i])}% through story, chunk ${i + 1} of ${m.n}`, "sub"), el("div", m.snippet[i]));
-    box.appendChild(d);
-  });
+  showScenes([sel.m, ...shown().filter(k => k !== sel.m)].slice(0, innerWidth < 760 ? 2 : 3).map(k => [k, k === sel.m ? sel.i : nearest(M[k], at)]));
 }
 $("sigma").addEventListener("input", render);
 $("sigma").addEventListener("change", e => e.target.blur());

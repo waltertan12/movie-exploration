@@ -21,3 +21,5 @@ similar plot, different world.
 
 **H5. What similar films share is overall subject and voice, not the path.** Rule: `plan.md`, step 4.
 **Verdict:** passes for whole-film likeness (p = 0.0001). "Not the path" is only half right: they do share its shape (H4).
+
+**H6. Similar films tell the same content at a different pace.** Letting one timeline stretch makes them match. Rule: `plan.md`, step 5.

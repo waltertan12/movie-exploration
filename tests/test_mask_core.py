@@ -79,3 +79,17 @@ def test_shape_ignores_content_but_not_timing():
     a, b, other = (core.timeline(v, pct, 2) for v in (x, x @ turn, wander()))
     assert core.shape_similarity(a, b)[0] > 0.99 and abs(core.similarity(a, b)[0]) < 0.3
     assert abs(core.shape_similarity(a, other)[0]) < 0.3
+
+
+def test_snap_recovers_a_stretched_story():
+    rng = np.random.default_rng(7)
+    x = core.smooth(rng.normal(size=(200, 32)), 3)
+    pct = (np.arange(200) + 0.5) / 2
+    a = core.timeline(core.center(x), pct, 0)
+    b = core.timeline(core.center(x), pct + 8 * np.sin(np.pi * pct / 100), 0)  # same story, middle told up to 8% later
+    (score, p), path = core.snap(a, b)
+    assert score > 0.9 > core.similarity(a, b)[0] + 0.2 and p < 0.05
+    assert path[0] == [0, 0] and path[-1] == [99, 99] and max(abs(i - j) for i, j in path) <= 15
+    assert 5 <= np.mean([j - i for i, j in path if 40 <= i <= 60]) <= 10
+    (same, _), straight = core.snap(a, a)
+    assert abs(same - 1) < 1e-6 and all(i == j for i, j in straight)

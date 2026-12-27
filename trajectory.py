@@ -1,5 +1,6 @@
 """Show a movie's story as a path through embedding space. See README.md."""
 import argparse
+import base64
 import re
 import sys
 import webbrowser
@@ -39,18 +40,27 @@ def prepare(name: str, a) -> tuple[dict, np.ndarray, np.ndarray]:
                 speed=core.speed(x).tolist(), speed_shuffled=core.speed(x[order]).tolist()), x, mean
 
 
+def pack(x: np.ndarray) -> str:
+    """Vectors as signed bytes, so the page can draw exact heatmaps for any pair of films at any smoothing."""
+    return base64.b64encode(np.round(x / np.abs(x).max() * 127).astype(np.int8).tobytes()).decode()
+
+
 def build(names: list[str], a) -> Path:
     movies, xs, _ = zip(*(prepare(n, a) for n in names))
     if len({m["title"] for m in movies}) < len(movies):
         raise ValueError("The same movie is listed twice.")
     coords, var = core.pca(xs)
     for m, x, c in zip(movies, xs, coords):
-        m.update(coords=c.tolist(), verdict=core.order_test(x, c, a.smooth))
+        m.update(coords=c.tolist(), vectors=pack(x), verdict=core.order_test(x, c, a.smooth))
         if a.synthetic_vectors:
             m["verdict"]["text"] = "Layout check only. These vectors are a random walk that ignores the script, so no number here means anything."
     lines = [core.timeline(x, m["pct"], a.smooth) for m, x in zip(movies, xs)]
-    pairs = sorted(([i, j, *core.similarity(lines[i], lines[j]), *core.shape_similarity(lines[i], lines[j]),
-                     (lines[i] * lines[j]).sum(1).round(3).tolist()] for i, j in combinations(range(len(xs)), 2)), key=lambda r: -r[2])
+    pairs = []
+    for i, j in combinations(range(len(xs)), 2):
+        snapped, path = core.snap(lines[i], lines[j])
+        pairs.append([i, j, *core.similarity(lines[i], lines[j]), *core.shape_similarity(lines[i], lines[j]),
+                      (lines[i] * lines[j]).sum(1).round(3).tolist(), *snapped, path])
+    pairs.sort(key=lambda r: -r[2])
     name = a.out or ("compare_" if len(movies) > 1 else "") + "_vs_".join(m["title"] for m in movies)[:100]
     out = ROOT / "out" / (re.sub(r"[^\w-]+", "_", name).strip("_") + ("_SYNTHETIC" if a.synthetic_vectors else "") + ".html")
     out.parent.mkdir(exist_ok=True)
@@ -61,8 +71,8 @@ def build(names: list[str], a) -> Path:
         print(f"{m['title']}: {m['verdict']['text']}")
         for r in m["verdict"]["rows"]:
             print(f"  {r[0]}: real {r[1]:.4f}, shuffled {r[2]:.4f} [{r[3]:.4f}, {r[4]:.4f}], p = {r[5]:.3f}")
-    for k, (i, j, score, mean, high, p, shape, shape_p, _) in enumerate(pairs, 1):
-        print(f"{k:3}. similarity {score:+.3f} (slid in time {mean:+.3f}, 97.5% {high:+.3f}, p = {p:.2f}), shape {shape:+.3f} (p = {shape_p:.2f})  {movies[i]['title']} / {movies[j]['title']}")
+    for k, (i, j, score, mean, high, p, shape, shape_p, _, snapped, snap_p, _) in enumerate(pairs, 1):
+        print(f"{k:3}. similarity {score:+.3f} (slid in time {mean:+.3f}, 97.5% {high:+.3f}, p = {p:.2f}), shape {shape:+.3f} (p = {shape_p:.2f}), snapped {snapped:+.3f} (p = {snap_p:.2f})  {movies[i]['title']} / {movies[j]['title']}")
     print(f"Wrote {out}")
     return out
 

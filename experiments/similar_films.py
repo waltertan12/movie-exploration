@@ -1,4 +1,4 @@
-"""Do films known to be similar have similar paths? Rule and film list: docs/plan.md, steps 3 and 4.
+"""Do films known to be similar have similar paths? Rule and film list: docs/plan.md, steps 3 to 5.
 
 Run: .venv/bin/python experiments/similar_films.py"""
 import argparse
@@ -34,6 +34,13 @@ def main():
            lambda i, j: core.similarity(t[i], t[j])[3])
     report("SHAPE: leaves and returns at the same times, whatever the content", np.corrcoef(shapes), at,
            lambda i, j: core.shape_similarity(t[i], t[j])[1])
+    plain, snapped = np.array([[(p * q).sum(1).mean() for q in t] for p in t]), np.eye(len(t))
+    ps = {}
+    for i, j in combinations(range(len(t)), 2):
+        (snapped[i, j], ps[i, j]), _ = core.snap(t[i], t[j])
+        snapped[j, i] = snapped[i, j]
+    report("SNAPPED: same content, allowed to run up to 15% early or late", snapped, at, lambda i, j: ps[min(i, j), max(i, j)])
+    report("GAIN FROM SNAPPING", snapped - plain, at)
     report("WHOLE FILM: overall subject and voice, ignoring order", unit_mean @ unit_mean.T, at)
 
 

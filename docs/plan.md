@@ -46,3 +46,14 @@ Same films, pairs, smoothing and name-shuffling test as step 3. Two new scores:
   although they did not on the path score.
 Reading of same-director pairs (Goodfellas / Casino, Pulp Fiction / Jackie Brown, Sleepless in Seattle / You've Got Mail)
 is descriptive only. Three pairs cannot separate style from content.
+
+## Step 5: heatmaps and snapping (written 2026-12-26, before any result)
+**Snapped score (H6).** Dynamic time warping between two 100-point timelines (smoothing 2). It may stretch either film, never
+reverse it, and never match moments more than 15% of the story apart. Score: weighted mean cosine along the alignment.
+Snapping always raises the score, so only the comparison between pairs counts.
+- The control must rank first.
+- H6 holds if the six similar pairs beat shuffled names on the snapped score (p < 0.05). They did not without snapping (p = 0.11).
+- Also reported: do listed pairs gain more from snapping than unlisted ones? Same name-shuffling test on the gain.
+
+**Self heatmap, prediction.** Pulp Fiction opens and closes in the same coffee shop. Mean cosine between chunks in the first 5% and
+the last 8%, no smoothing, should be in the top 5% of equally sized blocks in the film that are at least 20% apart.

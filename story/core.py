@@ -115,3 +115,32 @@ def shape_similarity(a: np.ndarray, b: np.ndarray) -> list[float]:
     score = lambda k: float(np.corrcoef(sa, shape(np.roll(b, k, axis=0)))[0, 1])
     real, null = score(0), np.array([score(k) for k in range(5, len(b) - 4)])
     return [real, float((1 + (null >= real).sum()) / (1 + len(null)))]
+
+
+def snap(a: np.ndarray, b: np.ndarray, band: int = 15) -> tuple[list[float], list[list[int]]]:
+    """Dynamic time warping: stretch two timelines so that similar moments line up, at most `band` points apart.
+
+    A diagonal step counts twice, so stalling is never free. Returns [mean cosine along the path, p against sliding b
+    round in time and snapping again] and the path as [point in a, point in b] pairs."""
+    n, shifts = len(a), [0, *range(5, len(b) - 4)]
+    cos = np.stack([a @ np.roll(b, k, axis=0).T for k in shifts])  # one layer per slide, solved together
+    best = np.full((len(shifts), n, n), -np.inf)
+    step = np.zeros((n, n), int)
+    for i in range(n):
+        for j in range(max(0, i - band), min(n, i + band + 1)):
+            c = cos[:, i, j]
+            if i == j == 0:
+                best[:, 0, 0] = 2 * c
+                continue
+            options = np.stack([best[:, i - 1, j - 1] + 2 * (c - 1) if i and j else np.full(len(c), -np.inf),
+                                best[:, i - 1, j] + (c - 1) if i else np.full(len(c), -np.inf),
+                                best[:, i, j - 1] + (c - 1) if j else np.full(len(c), -np.inf)])
+            best[:, i, j] = options.max(0)
+            step[i, j] = options[:, 0].argmax()
+    # best sums weight * (cosine - 1) after the first point, and the weights always add up to 2n
+    score = (best[:, -1, -1] + 2 * n - 2) / (2 * n)
+    path = [[n - 1, n - 1]]
+    while path[-1] != [0, 0]:
+        i, j = path[-1]
+        path.append([[i - 1, j - 1], [i - 1, j], [i, j - 1]][step[i, j]])
+    return [float(score[0]), float((1 + (score[1:] >= score[0]).sum()) / len(score))], path[::-1]
