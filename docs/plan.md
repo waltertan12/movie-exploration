@@ -128,3 +128,16 @@ film's content and smoothness and destroys only what is tied to a position in th
 - **S4, act breaks:** how abruptly the text changes at each position (last 8% against next 8%), averaged over films. Is it higher within
   3 points of 25, 50 and 75% than elsewhere? Null: turn each film's curve round.
 The other sizes are reported, not used to rescue a failed test.
+
+## Step 10: do films form groups? (written 2026-12-27, before any score)
+Walter's question: cluster by content and trajectory. The 111 stories, scene chunks of 200 words, three likeness matrices:
+- **content:** whole-film cosine. **trajectory:** snapped score with the average story removed from every film first.
+- **both:** the mean of the two, each in standard deviations of all pairs.
+Each matrix becomes coordinates (classical scaling, positive part), then Ward clustering. Number of groups: the best silhouette from 3 to 8.
+Clustering always returns groups, so three checks:
+- **C1, lumps or a smear?** Best silhouette against 500 clouds of random normal points with the same spread in every direction. p < 0.017 per matrix.
+- **C2, repeatable?** Rebuild everything from the odd chunks and from the even chunks of each film. Adjusted Rand index between the two groupings (1 same, 0 chance).
+  Above 0.5 is repeatable, below 0.25 is not.
+- **C3, does trajectory add groups of its own?** Share of the five largest eigenvalues of the path matrix (average story removed), against
+  films turned round in time, 1,000 times, p < 0.05. Turning keeps content and destroys timing.
+If C1 fails, the groups are cuts through a continuum and are described that way. Names for groups are given after looking and are interpretation.
