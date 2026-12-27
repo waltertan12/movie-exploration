@@ -141,3 +141,15 @@ Clustering always returns groups, so three checks:
 - **C3, does trajectory add groups of its own?** Share of the five largest eigenvalues of the path matrix (average story removed), against
   films turned round in time, 1,000 times, p < 0.05. Turning keeps content and destroys timing.
 If C1 fails, the groups are cuts through a continuum and are described that way. Names for groups are given after looking and are interpretation.
+
+## Step 11: trajectory groups again, and plain words (written 2026-12-27, before any score)
+Walter's points: trajectory is the interesting part, and word clouds should give similar groups. Step 10 used one trajectory measure, in all 768 directions, which is noisy.
+The average story is removed in all of these. Same 111 stories and the same C1 and C2 checks as step 10.
+- **T1 parts:** five equal parts of the film, each the mean of its moments, compared part by part (cosine over all five).
+- **T2 shape:** the shape score of step 4. Ignores content.
+- **T3 main directions:** each film as five curves over time, its position along the five directions in which chunks of all films vary most. Cosine over the curves.
+**C1 limit p < 0.0125**, because with step 10 this is the fourth try. A measure gives real groups if it passes C1 and its C2 agreement is above 0.5. If more than one does,
+the one with the higher C2 is shown. If none does, the page still shows the T with the highest C2, and says that its groups are not real.
+Any that passes is rerun without one film of each sequel and retelling pair, and must keep p < 0.05.
+**Words (W1):** TF-IDF over each whole film, names masked, common English words dropped, words in at least 3 films. Walter's idea holds if its 8 groups agree
+with the 8 content groups at an adjusted Rand index above 0.4. For scale, odd against even chunks of the same films gave 0.70.
