@@ -27,3 +27,9 @@ Append only.
 ## 2026-12-26, night: heatmaps and snapping
 - Heatmaps G and H use the full vectors, not PCA. Snapping is dynamic time warping within 15%.
 - Similar films match once snapped (H6), and the Pulp Fiction opening / ending prediction passed: `results/heatmaps-and-snapping.md`.
+
+## 2026-12-26, late night: Letterboxd films and known retellings
+- H4 (similar films share a shape) was not repeated. H6 (snapped) was, but shared subject explains it.
+- Same-world retellings match strongly. New-world retellings pass the written rule through three pairs: `results/letterboxd-and-retellings.md`.
+- MovieSum has the 2002 Time Machine script under both years. Found because the score was exactly 1.000. Pair removed, test rerun.
+- Names are now asked for in parallel and the model loads once: 86 films take about 3 minutes. Embedding runs on the GPU.

@@ -6,8 +6,11 @@ _2026-12-26, evening. Overwrite when the state changes._
 **Not pushed:** the repo is ready for GitHub. Walter creates it, or says to. No licence file has been chosen.
 **Missing:** `story_trajectory.py` (D-006). **To review:** the similarity score (D-005).
 
+**Findings:** `results/letterboxd-and-retellings.md`. The earlier shape finding did not hold up.
+
 ## Next, if Walter wants
-1. Test H4 on new plot-alike pairs that were not used so far. Write the list in `plan.md` before the run.
-2. Separate director from genre: same director in different genres, and same genre with different directors.
-3. Acts: find act-like blocks in each film's self heatmap, then align block to block instead of moment to moment.
-4. Characters: presence over time from the masking counts, or a heatmap built only from one character's scenes.
+1. Match events instead of wording: have Haiku summarise each chunk as a setting-free plot beat, embed that, and rerun the retelling lists. Write the rule first.
+2. Local alignment (Smith-Waterman), which can match a moved stretch that snapping cannot.
+3. Acts: find act-like blocks in each film's self heatmap, then align block to block.
+4. Characters: presence over time, or a heatmap built only from one character's scenes.
+5. Seven Samurai, The Magnificent Seven and A Bug's Life need .srt files from Walter.

@@ -1,5 +1,8 @@
 # Shape, content and style
 
+**Correction, 2026-12-26, later the same day: the shape finding below was not repeated on nine new pairs (p = 0.21), and sequels
+matching at the same % was not repeated on five new ones (p = 0.87).** See `letterboxd-and-retellings.md`. The text below is unchanged.
+
 2026-12-26. Same 21 films and 210 pairs as `similar-films.md`. Rules committed before the run (`docs/plan.md`, step 4).
 Rerun: `.venv/bin/python experiments/similar_films.py`.
 

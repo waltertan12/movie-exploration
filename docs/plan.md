@@ -88,3 +88,7 @@ Rule: the same name-shuffling test, among these stories and the first 21 films, 
 - **H8, new world:** the real question. Holds if they beat shuffled names on shape **or** snapped, each at p < 0.025 because there are two chances.
 - If H8 fails, the method follows setting and subject, and does not detect a story as such.
 Known problem: Dune_2021 covers half the book, and plays and books are not formatted like scripts.
+
+**Correction to step 7 (2026-12-26, after the first run).** The Time Machine 1960 / 2002 scored exactly 1.000. MovieSum holds the 2002
+script under both titles (every 8-word run is shared), so the pair is removed and the test rerun. The rule is unchanged. No other listed
+pair is a duplicate: the next highest are the two Shakespeare pairs, which share 12 to 16% because both quote the play.

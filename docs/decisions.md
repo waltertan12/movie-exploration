@@ -24,3 +24,6 @@ were written new from the request. If the file turns up, compare it with `story/
 
 **Note on D-005, 2026-12-26:** Walter asked for the Star Wars comparison, so the proposed score was used as the first version.
 Walter has not reviewed the score itself.
+
+**D-008. The Time Machine pair was removed after its score was seen** (2026-12-26). Why: both entries are the same script, so it tests nothing.
+Effect on H8: p = 0.020 before, 0.012 after. The verdict is the same either way.

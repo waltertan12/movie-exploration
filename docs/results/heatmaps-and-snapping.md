@@ -1,5 +1,8 @@
 # Heatmaps and snapping
 
+**Note, 2026-12-26, later the same day: the snapped result was repeated on nine new pairs, but shared subject explains it.** See
+`letterboxd-and-retellings.md`. The text below is unchanged.
+
 2026-12-26. Rule and prediction committed before the run (`docs/plan.md`, step 5).
 Rerun: `experiments/similar_films.py` and `experiments/pulp_fiction_return.py`.
 

@@ -2,9 +2,9 @@
 
 Draws a movie's story as a path through text-embedding space, on one interactive page you can open offline.
 
-First results on 21 films: sequels share content at the same points of the story. Films with a similar plot share the
-shape of the path, and match in content once one film may run early or late. See
-[shape and content](docs/results/shape-and-content.md) and [heatmaps and snapping](docs/results/heatmaps-and-snapping.md).
+Results so far, on 111 films, plays and books: the method recognises the same story told in the same world (two Carries, two King Kongs). Films
+with a similar plot match mostly because they are about similar things. A story moved to a new setting is usually missed: Hamlet and The Lion King
+score no better than chance. See [Letterboxd films and retellings](docs/results/letterboxd-and-retellings.md).
 
 ## Setup
 
@@ -68,5 +68,5 @@ both films leave and return to earlier material at the same times.
 ## Files
 
 `trajectory.py` commands. `story/load.py` parsing. `story/mask.py` names. `story/core.py` chunks and maths.
-`story/embed.py` model and cache. `story/page.py` and `page.template.html` the page. `experiments/` the similar-films test. `docs/` project memory.
+`story/embed.py` model and cache. `story/page.py` and `page.template.html` the page. `experiments/` the film comparisons. `docs/` project memory.
 Tests: `.venv/bin/python -m pytest -q`

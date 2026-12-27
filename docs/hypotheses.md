@@ -18,11 +18,15 @@ similar plot, different world.
 
 **H4. Films known to be similar have the same path shape, whatever the content.** Rule: `plan.md`, step 4.
 **Verdict:** passes, carried by the similar pairs (p = 0.004). Sequels alone do not. Few pairs. `results/shape-and-content.md`.
+**Later the same day: not repeated** on nine new pairs (p = 0.21). Treat it as unsupported.
 
 **H5. What similar films share is overall subject and voice, not the path.** Rule: `plan.md`, step 4.
 **Verdict:** passes for whole-film likeness (p = 0.0001). "Not the path" is only half right: they do share its shape (H4).
 
 **H6. Similar films tell the same content at a different pace.** Letting one timeline stretch makes them match. Rule: `plan.md`, step 5.
 **Verdict:** passes (p = 0.0009). For four of six pairs the order of scenes is not shown to matter. `results/heatmaps-and-snapping.md`.
+**Later the same day: repeated** on nine new pairs (p = 0.006), but nothing is left once shared subject is removed (p = 0.61).
 
 **H7. Retellings in the same world match.** **H8. Retellings in a new world match too.** Rules: `plan.md`, step 7.
+**Verdict H7:** passes (p = 0.0001), also with subject removed. **Verdict H8:** passes as written (snapped, p = 0.012), but three pairs carry it and
+Hamlet / The Lion King is at chance. Read it as weak. `results/letterboxd-and-retellings.md`.
