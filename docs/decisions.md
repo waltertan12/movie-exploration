@@ -30,3 +30,6 @@ Effect on H8: p = 0.020 before, 0.012 after. The verdict is the same either way.
 
 **D-009. Chunks follow the scenes by default** (2026-12-26). Why: not worse, and each point reads as a scene. `--chunks words` gives the old
 windows, which the earlier experiments still use so that their numbers can be repeated.
+
+**D-010. The repo and pages are public, with script excerpts cut to 60 letters** (Walter chose public, 2026-12-28. The cut was Claude's). Why: the hover text
+otherwise adds up to a sizeable share of each copyrighted script.

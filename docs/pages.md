@@ -1,7 +1,12 @@
 # Pages to view
 
-Interactive pages, one HTML file each. The links open in a browser and are private: only Walter can open them, signed in to claude.ai.
-The files are in `out/`, which is not in git, because they are large and quote the scripts. Each also works offline.
+**Public site: https://waltertan12.github.io/movie-exploration/**
+
+Rebuild and deploy it with `experiments/deploy.sh`. It takes the pages from `out/`, shares one copy of Plotly between them and cuts each script excerpt
+to 60 letters, because the scripts are under copyright. The site is on the `gh-pages` branch, not on `main`.
+
+The links below are the private versions with longer excerpts. Only Walter can open them, signed in to claude.ai. The files are in `out/`, which is
+not in git. Each also works offline.
 
 | page | what it shows | file in `out/` | made by |
 |---|---|---|---|

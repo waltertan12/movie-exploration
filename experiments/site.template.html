@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Movie story paths</title>
+<meta name="description" content="Film scripts drawn as paths through text-embedding space.">
+<style>
+:root { color-scheme: light dark; --bg: light-dark(#ffffff, #191919); --fg: light-dark(#191919, #efefef); --fg2: light-dark(#666666, #9c9c9c); --grid: light-dark(#e4e4e4, #3a3a3a); --link: light-dark(#1766c2, #6fb1f5); }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 880px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 1.6rem; margin: 0 0 8px; }
+h2 { font-size: 1.1rem; margin: 32px 0 8px; padding-top: 12px; border-top: 1px solid var(--grid); }
+a { color: var(--link); }
+ul.pages { list-style: none; padding: 0; margin: 0; }
+ul.pages li { padding: 8px 0; }
+ul.pages a { font-weight: 600; }
+li { margin: 4px 0; }
+.note { color: var(--fg2); font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>
+<h1>Movie story paths</h1>
+<p>Each film script is cut into passages of about 200 words. A language model turns each passage into a point, and the points in order make a path. These pages compare the paths of 111 films, plays and books.</p>
+<h2>Pages</h2>
+<ul class="pages">
+<!--PAGES-->
+</ul>
+<h2>What came out</h2>
+<ul>
+<li>Films group by content: crime with crime, space with space. The groups have soft edges.</li>
+<li>Films do not fall into types of story path, by any of four measures.</li>
+<li>The same story told in the same world is recognised clearly, such as the two Carries or the two King Kongs.</li>
+<li>A story moved to a new world is usually missed. Hamlet and The Lion King match no better than chance.</li>
+<li>All films share a faint common order, mostly a first half and a second half.</li>
+</ul>
+<h2>About</h2>
+<p>Code, methods and the full record of tests, including the failed ones: <a href="https://github.com/waltertan12/movie-exploration">github.com/waltertan12/movie-exploration</a>.</p>
+<p class="note">The larger pages are 4 to 8 MB, plus a 5 MB chart library that loads once, and take a moment to load. Scripts come from the <a href="https://huggingface.co/datasets/rohitsaxena/MovieSum">MovieSum</a> dataset and four books from Project Gutenberg. Only short opening lines are quoted. The scripts belong to their owners. Vectors: EmbeddingGemma 300M.</p>
+</main>
+</body>
+</html>

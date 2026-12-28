@@ -3,7 +3,7 @@
 _2026-12-28. Overwrite when the state changes._
 
 **Works:** `list`, `plot` and `compare` with the real model. Pages are written to `out/`, which is not in git.
-**GitHub:** private repo `waltertan12/movie-exploration`. No licence file has been chosen. **Pages:** `pages.md`.
+**GitHub:** public repo `waltertan12/movie-exploration`, site at https://waltertan12.github.io/movie-exploration/ (`experiments/deploy.sh`). No licence file has been chosen. **Pages:** `pages.md`.
 **Missing:** `story_trajectory.py` (D-006). **To review:** the similarity score (D-005).
 
 **Findings:** `results/letterboxd-and-retellings.md`. The earlier shape finding did not hold up.

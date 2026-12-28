@@ -2,7 +2,7 @@
 
 Draws a movie's story as a path through text-embedding space, on one interactive page you can open offline.
 
-**[Pages to view](docs/pages.md)**
+**[See the pages](https://waltertan12.github.io/movie-exploration/)**
 
 Results so far, on 111 films, plays and books: the method recognises the same story told in the same world (two Carries, two King Kongs). Films
 with a similar plot match mostly because they are about similar things. A story moved to a new setting is usually missed: Hamlet and The Lion King
