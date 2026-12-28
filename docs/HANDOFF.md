@@ -1,9 +1,9 @@
 # Handoff
 
-_2026-12-26, evening. Overwrite when the state changes._
+_2026-12-28. Overwrite when the state changes._
 
 **Works:** `list`, `plot` and `compare` with the real model. Pages are written to `out/`, which is not in git.
-**Not pushed:** the repo is ready for GitHub. Walter creates it, or says to. No licence file has been chosen.
+**GitHub:** private repo `waltertan12/movie-exploration`. No licence file has been chosen. **Pages:** `pages.md`.
 **Missing:** `story_trajectory.py` (D-006). **To review:** the similarity score (D-005).
 
 **Findings:** `results/letterboxd-and-retellings.md`. The earlier shape finding did not hold up.
