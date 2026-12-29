@@ -9,8 +9,8 @@
 :root { color-scheme: light dark; --bg: light-dark(#ffffff, #191919); --fg: light-dark(#191919, #efefef); --fg2: light-dark(#666666, #9c9c9c); --grid: light-dark(#e4e4e4, #3a3a3a); --link: light-dark(#1766c2, #6fb1f5); }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, sans-serif; }
-main { max-width: 880px; margin: 0 auto; padding: 24px 16px 48px; }
-h1 { font-size: 1.6rem; margin: 0 0 8px; }
+main { max-width: 800px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 2rem; line-height: 1.15; margin: 0 0 8px; }
 h2 { font-size: 1.1rem; margin: 32px 0 8px; padding-top: 12px; border-top: 1px solid var(--grid); }
 a { color: var(--link); }
 ul.pages { list-style: none; padding: 0; margin: 0; }
@@ -30,15 +30,15 @@ li { margin: 4px 0; }
 </ul>
 <h2>What came out</h2>
 <ul>
-<li>Films group by content: crime with crime, space with space. The groups have soft edges.</li>
-<li>Films do not fall into types of story path, by any of four measures.</li>
-<li>The same story told in the same world is recognised clearly, such as the two Carries or the two King Kongs.</li>
-<li>A story moved to a new world is usually missed. Hamlet and The Lion King match no better than chance.</li>
-<li>All films share a faint common order, mostly a first half and a second half.</li>
+<li>The same story told in the same world is recognised clearly, such as <a href="story_paths.html#carrie">the two Carries</a>.</li>
+<li>A story moved to a new world is usually missed. <a href="story_paths.html#hamlet">Hamlet and The Lion King</a> match no better than chance. <a href="story_paths.html#west-side-story">Romeo + Juliet and West Side Story</a> is an exception.</li>
+<li>Star Wars IV and VII share a gun battle in the Millennium Falcon, <a href="story_paths.html#star-wars">at 70% in one and 26% in the other</a>.</li>
+<li>Films <a href="film_map.html">group by content</a>: crime with crime, space with space. They do not fall into types of story path, by any of four measures.</li>
+<li>All films share <a href="average_story.html">a faint common order</a>, mostly a first half and a second half.</li>
 </ul>
 <h2>About</h2>
 <p>Code, methods and the full record of tests, including the failed ones: <a href="https://github.com/waltertan12/movie-exploration">github.com/waltertan12/movie-exploration</a>.</p>
-<p class="note">The larger pages are 4 to 8 MB, plus a 5 MB chart library that loads once, and take a moment to load. Scripts come from the <a href="https://huggingface.co/datasets/rohitsaxena/MovieSum">MovieSum</a> dataset and four books from Project Gutenberg. Only short opening lines are quoted. The scripts belong to their owners. Vectors: EmbeddingGemma 300M.</p>
+<p class="note">Scripts come from the <a href="https://huggingface.co/datasets/rohitsaxena/MovieSum">MovieSum</a> dataset and four books from Project Gutenberg. Only short opening lines are quoted. The scripts belong to their owners. Vectors: EmbeddingGemma 300M.</p>
 </main>
 </body>
 </html>

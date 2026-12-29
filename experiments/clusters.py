@@ -50,6 +50,15 @@ def matrices(raw, pcts):
     return {"content": whole @ whole.T, "trajectory": s, "both": (units(whole @ whole.T) + units(s)) / 2}, t
 
 
+def trajectory_input():
+    """Names, page data, centered vectors and the mean each film had before centering."""
+    names, means, center = stories(), [], core.center
+    core.center = lambda x: means.append(x.mean(0)) or center(x)
+    ms, xs, _ = zip(*(read(n) for n in names))
+    core.center = center
+    return names, ms, xs, np.stack(means)
+
+
 if __name__ == "__main__":
     names, kept = stories(), []
     center = core.center

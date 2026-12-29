@@ -33,3 +33,6 @@ windows, which the earlier experiments still use so that their numbers can be re
 
 **D-010. The repo and pages are public, with script excerpts cut to 60 letters** (Walter chose public, 2026-12-28. The cut was Claude's). Why: the hover text
 otherwise adds up to a sizeable share of each copyrighted script.
+
+**D-011. The public site has one film page instead of five** (Walter, 2026-12-28). It leads with the scene-by-scene heatmap, shows only likeness above 0, and
+refits the path axes to the stories on screen. p-values and the other scores stay on the local pages from `trajectory.py compare`.

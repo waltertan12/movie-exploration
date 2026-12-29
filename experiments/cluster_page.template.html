@@ -92,7 +92,7 @@ const draw = () => { const b = now(), three = $("solid").checked, wide = innerWi
     {displayModeBar: false, responsive: true, scrollZoom: false});
   if (!bound) { bound = true; $("map").on("plotly_click", e => { const i = e.points[0].customdata; if (i !== undefined) { $("film").value = i; show(); } }); }
   $("about").textContent = b.about + (b.real ? " These groups are more distinct than random points, with soft edges." : " These groups are no more distinct than groups cut from random points.")
-    + (b.repeat === null ? "" : ` Grouping the odd and the even chunks of each film separately agrees ${b.repeat.toFixed(2)}, where 1 is the same and 0 is chance.`);
+    + (b.repeat === null ? "" : ` Grouped twice, from alternating passages of each script, the two results agree ${b.repeat.toFixed(2)}, where 1 is the same and 0 is chance.`);
   $("mapnote").textContent = `Films near each other are alike by this measure. Of each film's ten closest, the 2D map keeps ${Math.round(b.kept[0] * 100)}% and the 3D map ${Math.round(b.kept[1] * 100)}%. The axes mean nothing. ${three ? "Drag to rotate, hover for titles, click" : "Click"} a film to see its closest films.`;
   $("groupnote").textContent = "Larger words are more typical of the group than of the other films. Slurs and script formatting words are left out. " + (b === D.by[0] ? "The group names are a reading of each list." : "Each group is named after its three most typical words.");
   $("groups").replaceChildren(...b.groups.map((g, k) => { const d = el("div"), h = el("b"), dot = el("span"), c = el("div"); dot.className = "dot"; dot.style.background = css("--s" + k); h.append(dot, g); c.className = "cloud";

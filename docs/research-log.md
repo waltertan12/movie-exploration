@@ -45,3 +45,7 @@ Append only.
 ## 2026-12-27: trajectory groups again, plain words, subtracting averages
 - Three more trajectory measures give no real groups. Plain words agree with embeddings on which films are close (0.81), not on the groups (0.25).
 - Subtracting a film's average is what separates trajectory from content: same-world retellings go from 4.5 to 9.4 sd. `results/film-groups.md`.
+
+## 2026-12-28: public site, one story page
+- `experiments/story_page.py`: any two of 111 stories, seven presets, scene chunks. Ranks among 6,105 pairs: Carrie 1, Terminator 10, Romeo + Juliet / West Side Story 12,
+  Dances with Wolves / Avatar 16, Star Wars IV / VII 18, Hamlet / The Lion King 3,798.

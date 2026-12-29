@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Story paths</title>
+<meta name="description" content="Compare two film scripts scene by scene.">
+<style>
+:root { color-scheme: light; --bg: #ffffff; --fg: #1a1a1a; --fg2: #626262; --line: #dedede; --a: #257de0; --b: #e2601c; --h1: #cfe9df; --h2: #5fb395; --h3: #06483a; }
+@media (prefers-color-scheme: dark) { :root { color-scheme: dark; --bg: #191919; --fg: #ededed; --fg2: #a3a3a3; --line: #3a3a3a; --a: #4b9bf0; --b: #f0763a; --h1: #1d3a31; --h2: #2f8f70; --h3: #a5f2d6; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 1160px; margin: 0 auto; padding: 16px 20px 64px; }
+nav { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: .9rem; margin-bottom: 28px; }
+a { color: inherit; text-decoration-color: var(--fg2); text-underline-offset: 3px; }
+nav [aria-current] { font-weight: 600; text-decoration: none; }
+h1 { font-size: 2rem; line-height: 1.15; margin: 0 0 6px; }
+h2 { font-size: 1.3rem; line-height: 1.25; margin: 0 0 6px; }
+h3 { font-size: 1rem; margin: 0 0 4px; }
+p { margin: 0 0 12px; }
+.note { color: var(--fg2); }
+button, select, input { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--a); outline-offset: 2px; }
+#presets { display: flex; flex-wrap: wrap; gap: 0 22px; margin: 20px 0 8px; }
+#presets button { padding: 8px 0 5px; border-bottom: 2px solid transparent; color: var(--fg2); }
+#presets button:hover { color: var(--fg); }
+#presets button[aria-pressed=true] { color: var(--fg); border-color: var(--fg); font-weight: 600; }
+.pick { display: flex; flex-wrap: wrap; gap: 10px 24px; margin: 12px 0 24px; padding-top: 14px; border-top: 1px solid var(--line); }
+.pick label { display: flex; align-items: center; gap: 8px; flex: 1 1 320px; min-width: 0; }
+select { flex: 1; min-width: 0; min-height: 40px; padding: 0 8px; background: var(--bg); border: 1px solid var(--fg2); border-radius: 4px; }
+.dot { width: 12px; height: 12px; border-radius: 50%; flex: none; background: var(--a); }
+.dot.b { background: var(--b); }
+.work { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 36px; align-items: start; }
+#heat { width: 100%; aspect-ratio: 1; }
+#reader { min-height: 15.5em; }
+.scene { margin-bottom: 14px; }
+.scene b { display: block; overflow-wrap: anywhere; }
+.where { display: flex; align-items: center; gap: 8px; color: var(--fg2); font-size: .9rem; }
+#matches { list-style: none; margin: 0; padding: 0; }
+#matches button { width: 100%; padding: 9px 0; border-top: 1px solid var(--line); font-size: .9rem; line-height: 1.4; }
+#matches button:hover, #matches button[aria-pressed=true] { background: color-mix(in srgb, var(--h2) 18%, transparent); }
+#matches span { display: block; overflow-wrap: anywhere; }
+#matches .at { color: var(--fg2); }
+section { margin-top: 52px; }
+.views { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; margin: 8px 0; }
+.views label { display: flex; align-items: center; gap: 7px; min-height: 36px; }
+#path { height: 560px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 36px; }
+.two ol { margin: 0; padding-left: 1.5em; }
+.two li { padding: 3px 0; }
+.two li button { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+@media (max-width: 820px) { .work, .two { grid-template-columns: minmax(0, 1fr); gap: 20px; } h1 { font-size: 1.6rem; } #path { height: 420px; } #reader { min-height: 0; } }
+</style>
+</head>
+<body>
+<main>
+<nav><a href="./">Movie story paths</a><a href="story_paths.html" aria-current="page">Story paths</a><a href="film_map.html">Film map</a><a href="average_story.html">The average story</a></nav>
+<h1>Where do two stories match?</h1>
+<p>Every moment of one script is compared with every moment of another. Start with an example, or choose from 111 films, plays and books.</p>
+<div id="presets"></div>
+<div class="pick"><label><span class="dot"></span><select id="a" aria-label="First story"></select></label><label><span class="dot b"></span><select id="b" aria-label="Second story"></select></label></div>
+<div class="work">
+  <div>
+    <h2 id="head"></h2>
+    <p id="say"></p>
+    <div id="heat"></div>
+    <p class="note" id="how"></p>
+  </div>
+  <div>
+    <h3>Scenes at this point</h3>
+    <div id="reader"></div>
+    <h3>Strongest matches</h3>
+    <ol id="matches"></ol>
+  </div>
+</div>
+<section>
+  <h2>The paths</h2>
+  <p class="note" id="pathnote"></p>
+  <div class="views" id="views">
+    <label><input type="radio" name="view" value="time" checked> Over time</label><label><input type="radio" name="view" value="flat"> 2D path</label><label><input type="radio" name="view" value="solid"> 3D path</label>
+    <label>Smoothing <input type="range" id="sigma" min="0" max="8" step="1" value="3"></label>
+    <label><input type="checkbox" id="shuffle"> Scenes in random order</label>
+  </div>
+  <div id="path"></div>
+</section>
+<section>
+  <h2 id="nearhead"></h2>
+  <div class="two"><div><h3>Similar events in a similar order</h3><ol id="bypath"></ol></div><div><h3>Similar subject and wording</h3><ol id="bycontent"></ol></div></div>
+  <p class="note" style="margin-top: 12px">The order score is good at finding retellings and sequels. For other films the differences are small, so read little into that list.</p>
+</section>
+</main>
+<script>/*@PLOTLY@*/</script>
+<script type="application/json" id="data">/*@DATA@*/</script>
+<script>
+{
+"use strict";
+const D = JSON.parse(document.getElementById("data").textContent), M = D.movies, P = D.pairs;
+const $ = i => document.getElementById(i), css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const el = (t, text, c) => { const e = document.createElement(t); if (text !== undefined) e.textContent = text; if (c) e.className = c; return e; };
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const bare = i => M[i].title.replace(/ \(\d{4}\)$/, ""), many = new Set(M.map((_, i) => bare(i)).filter((t, i, l) => l.indexOf(t) !== i));
+const name = i => (many.has(bare(i)) ? M[i].title : bare(i)).replace(/^Star Wars: Episode (\w+) - .*/, "Star Wars $1").replace(/ or: How.*/, "");
+const sorted = M.map((_, i) => i).sort((p, q) => M[p].title.replace(/^(The|A) /, "").localeCompare(M[q].title.replace(/^(The|A) /, "")));
+for (const id of ["a", "b"]) for (const i of sorted) $(id).add(new Option(M[i].title, i));
+const pairOf = (a, b) => P.find(r => (r[0] === a && r[1] === b) || (r[0] === b && r[1] === a));
+const rank = (r, c) => 1 + P.filter(q => q[c] > r[c]).length;
+const nearest = (i, pct) => M[i].pct.reduce((b, p, k) => Math.abs(p - pct) < Math.abs(M[i].pct[b] - pct) ? k : b, 0);
+
+// vectors, smoothed over time with a Gaussian
+function raw(i) {
+  const m = M[i]; if (m.raw) return m.raw;
+  const v = Int8Array.from(atob(m.vectors), c => c.charCodeAt(0)), n = m.pct.length, d = v.length / n;
+  return m.raw = Array.from({length: n}, (_, k) => Float64Array.from(v.subarray(k * d, (k + 1) * d), x => x * m.scale));
+}
+function smooth(rows, s) {
+  if (!s) return rows; const r = Math.floor(3 * s);
+  return rows.map((_, i) => { const o = new Float64Array(rows[0].length); let sum = 0;
+    for (let k = Math.max(0, i - r); k <= Math.min(rows.length - 1, i + r); k++) { const w = Math.exp(-((k - i) ** 2) / (2 * s * s)); sum += w; for (let q = 0; q < o.length; q++) o[q] += w * rows[k][q]; }
+    return o.map(x => x / sum); });
+}
+const dot = (x, y) => { let s = 0; for (let q = 0; q < x.length; q++) s += x[q] * y[q]; return s; };
+const unit = x => { const l = Math.sqrt(dot(x, x)) || 1; return x.map(v => v / l); };
+
+let A, B, Z, sel, matches;
+function compare() {
+  const va = smooth(raw(A), 2).map(unit), vb = A === B ? va : smooth(raw(B), 2).map(unit);
+  Z = va.map(x => vb.map(y => dot(x, y)));
+  // strongest matches: highest cells, each at least 8% of the story from the ones before it
+  const cells = [], pa = M[A].pct, pb = M[B].pct;
+  Z.forEach((row, i) => row.forEach((z, j) => { if (A !== B || pb[j] - pa[i] > 15) cells.push([z, i, j]); }));
+  cells.sort((p, q) => q[0] - p[0]); matches = [];
+  for (const c of cells) { if (matches.length === 5) break; if (matches.every(m => Math.abs(pa[m[1]] - pa[c[1]]) > 8 || Math.abs(pb[m[2]] - pb[c[2]]) > 8)) matches.push(c); }
+  sel = [matches[0][1], matches[0][2]];
+}
+const theme = () => ({bg: css("--bg"), fg: css("--fg"), fg2: css("--fg2"), line: css("--line"), a: css("--a"), b: css("--b")});
+const base = c => ({paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)", font: {color: c.fg, family: "system-ui, sans-serif", size: 13}, showlegend: false, hovermode: "closest",
+  hoverlabel: {bgcolor: c.bg, bordercolor: c.fg2, font: {color: c.fg, size: 13}, align: "left"}});
+const CFG = {displayModeBar: false, responsive: true};
+function drawHeat() {
+  const c = theme(), pa = M[A].pct, pb = M[B].pct, far = Z.flatMap((r, i) => r.filter((_, j) => A !== B || Math.abs(pa[i] - pb[j]) > 10)).sort((p, q) => p - q);
+  const top = Math.max(.35, far[Math.floor(far.length * .998)]), r = A !== B && pairOf(A, B), tr = [{type: "heatmap", x: pb, y: pa, z: Z, zmin: 0, zmax: top, showscale: false,
+    colorscale: [[0, c.bg], [.3, css("--h1")], [.65, css("--h2")], [1, css("--h3")]], hovertemplate: "%{y:.0f}% and %{x:.0f}%, likeness %{z:.2f}<extra></extra>"}];
+  if (r) { let i = 0, j = 0; const px = [0], py = [0]; for (const s of r[4]) { if (s !== "b") i++; if (s !== "a") j++; const [u, v] = r[0] === A ? [i, j] : [j, i]; py.push(u * 100 / 99); px.push(v * 100 / 99); }
+    tr.push({type: "scatter", mode: "lines", x: [0, 100], y: [0, 100], hoverinfo: "skip", line: {color: c.fg2, width: 1, dash: "dot"}}, {type: "scatter", mode: "lines", x: px, y: py, hoverinfo: "skip", line: {color: c.fg, width: 2}}); }
+  tr.push({type: "scatter", mode: "markers", x: [pb[sel[1]]], y: [pa[sel[0]]], hoverinfo: "skip", marker: {symbol: "circle-open", size: 20, color: c.b, line: {width: 3}}});
+  const ax = (t, o) => ({title: {text: esc(t), font: {size: 14}}, ticksuffix: "%", tickvals: [0, 25, 50, 75, 100], showgrid: false, zeroline: false, color: c.fg2, ...o});
+  Plotly.react("heat", tr, {...base(c), margin: {l: 58, r: 4, t: 4, b: 48}, xaxis: ax(name(B), {range: [0, 100], fixedrange: true}), yaxis: ax(name(A), {range: [100, 0], fixedrange: true})}, CFG);
+}
+function read() {
+  $("reader").replaceChildren(...[[A, sel[0], ""], [B, sel[1], "b"]].map(([i, k, cls]) => { const d = el("div", undefined, "scene"), w = el("div", undefined, "where");
+    w.append(el("span", undefined, "dot " + cls), `${name(i)}, ${Math.round(M[i].pct[k])}%`); d.append(w, el("b", M[i].heading[k] || "No heading"), el("div", M[i].snippet[k])); return d; }));
+  [...$("matches").querySelectorAll("button")].forEach((b, k) => b.setAttribute("aria-pressed", matches[k][1] === sel[0] && matches[k][2] === sel[1]));
+}
+const ring = () => { Plotly.restyle("heat", {x: [[M[B].pct[sel[1]]]], y: [[M[A].pct[sel[0]]]]}, [$("heat").data.length - 1]); read(); };
+
+// axes fitted to the two stories shown: main directions of their scenes, each story counting equally
+function axes(ids) {
+  const mu = new Float64Array(256), rows = [];
+  for (const i of ids) for (const x of raw(i)) for (let q = 0; q < 256; q++) mu[q] += x[q] / raw(i).length / ids.length;
+  for (const i of ids) for (const x of raw(i)) rows.push([x.map((v, q) => v - mu[q]), 1 / raw(i).length / ids.length]);
+  let V = [0, 1, 2].map(k => Float64Array.from({length: 256}, (_, q) => Math.sin((k + 1) * (q + 1)))), size = [];
+  for (let it = 0; it < 80; it++) { const W = V.map(() => new Float64Array(256));
+    for (const [x, w] of rows) V.forEach((v, k) => { const s = w * dot(x, v); for (let q = 0; q < 256; q++) W[k][q] += s * x[q]; });
+    V = W.map((w, k) => { size[k] = Math.sqrt(dot(w, w)); for (let j = 0; j < k; j++) { const s = dot(w, W[j]); w = w.map((x, q) => x - s * W[j][q]); } return W[k] = unit(w); }); }
+  const of = i => raw(i).map(x => V.map(v => dot(x.map((t, q) => t - mu[q]), v)));
+  let kept = 0; for (const [x, w] of rows) for (const v of V) kept += w * dot(x, v) ** 2;
+  return {of, kept};
+}
+let fitted = {};
+function drawPath() {
+  const c = theme(), view = document.querySelector("[name=view]:checked").value, s = +$("sigma").value, mix = $("shuffle").checked, ids = A === B ? [A] : [A, B], key = ids.join();
+  if (fitted.key !== key) fitted = {key, ...axes(ids)};
+  const solid = view === "solid", time = view === "time", tr = [];
+  for (const i of ids) { const all = fitted.of(i), at = mix ? M[i].order : all.map((_, k) => k), y = smooth(at.map(k => all[k]), s), col = i === A ? c.a : c.b;
+    const hover = at.map(k => `<b>${esc(name(i))}, ${Math.round(M[i].pct[k])}%</b><br>${esc(M[i].heading[k]).slice(0, 70)}`), o = {text: hover, hovertemplate: "%{text}<extra></extra>", meta: {i, at}};
+    if (time) [0, 1].forEach(k => tr.push({type: "scatter", mode: "lines", x: M[i].pct, y: y.map(v => v[k]), yaxis: k ? "y2" : "y", line: {color: col, width: 2.5}, ...o}));
+    else { const xyz = p => ({x: p.map(v => v[0]), y: p.map(v => v[1]), ...(solid && {z: p.map(v => v[2])})}), type = solid ? "scatter3d" : "scatter", n = y.length - 1;
+      tr.push({type, mode: "lines", ...xyz(y), line: {color: col, width: solid ? 5 : 2.5}, ...o}, {type, mode: "markers+text", ...xyz([y[0], y[n]]), text: ["start", "end"], textposition: "top center", hoverinfo: "skip", marker: {size: solid ? 5 : 10, symbol: ["circle", "square"], color: col}}); } }
+  const ax = o => ({gridcolor: c.line, zeroline: false, showticklabels: false, title: {text: ""}, ...o}), sc = () => ({...ax(), showbackground: false, showspikes: false});
+  Plotly.react("path", tr, {...base(c), uirevision: key + view, margin: {l: 8, r: 8, t: 8, b: time ? 44 : 8}, ...(solid ? {scene: {xaxis: sc(), yaxis: sc(), zaxis: sc(), aspectmode: "data", camera: {eye: {x: 1.3, y: 1.3, z: .8}}}} : {dragmode: time ? false : "pan",
+    xaxis: ax(time ? {showticklabels: true, ticksuffix: "%", range: [0, 100], anchor: "y2", title: {text: "Through the story"}, color: c.fg2} : {}), yaxis: ax(time ? {domain: [.54, 1]} : {scaleanchor: "x"}), ...(time && {yaxis2: ax({domain: [0, .46]})})})}, CFG);
+  $("pathnote").textContent = (time ? "The two directions in which these scenes differ most, one above the other. Lines that rise and fall together are doing similar things at the same time."
+    : `Each line follows a story from start to end. Points close together are similar scenes.`) + ` ${time ? "Two directions show" : solid ? "The 3D view shows" : "The 2D view shows"} only part of the difference between scenes: all three directions together hold ${Math.round(fitted.kept * 100)}%.`
+    + (mix ? " The scenes are now in random order. If this looks as good as the real one, the path means little." : "");
+}
+function show(a, b, preset) {
+  A = a; B = b; $("a").value = a; $("b").value = b; compare();
+  const p = D.presets.find(q => q.a === a && q.b === b), r = a !== b && pairOf(a, b), of = P.length.toLocaleString("en");
+  $("head").textContent = r ? `${name(a)} and ${name(b)}` : `${name(a)} against itself`;
+  $("say").textContent = (p ? p.note + " " : "") + (r ? `Of ${of} pairs, this one ranks ${rank(r, 2).toLocaleString("en")} for similar events in a similar order, and ${rank(r, 3).toLocaleString("en")} for subject and wording.` : "");
+  $("how").textContent = r ? "Stronger green means more alike. A patch away from the dotted line is a similar scene at a different point of the story. The solid line is the best way to line the two up, if either may run up to 15% early or late."
+    : "Stronger green means more alike. The diagonal is each scene matched with itself. Squares along it are long stretches on one subject.";
+  $("matches").replaceChildren(...matches.map(([z, i, j]) => { const li = el("li"), x = el("button"); x.append(el("span", `${Math.round(M[a].pct[i])}% and ${Math.round(M[b].pct[j])}%, likeness ${z.toFixed(2)}`, "at"), el("span", M[a].heading[i]), el("span", M[b].heading[j])); x.onclick = () => { sel = [i, j]; ring(); }; li.append(x); return li; }));
+  [...$("presets").children].forEach((x, k) => x.setAttribute("aria-pressed", D.presets[k] === p));
+  $("nearhead").textContent = "Closest to " + name(a);
+  const mine = P.filter(q => q[0] === a || q[1] === a);
+  for (const [id, c] of [["bypath", 2], ["bycontent", 3]]) $(id).replaceChildren(...[...mine].sort((x, y) => y[c] - x[c]).slice(0, 6).map(q => { const o = q[0] === a ? q[1] : q[0], li = el("li"), x = el("button", M[o].title); x.onclick = () => { show(a, o); $("head").scrollIntoView({block: "start"}); }; li.append(x); return li; }));
+  drawHeat(); read(); drawPath();
+  if (preset) history.replaceState(null, "", "#" + preset);
+  else if (preset === undefined && location.hash) history.replaceState(null, "", location.pathname);
+}
+for (const p of D.presets) { const x = el("button", p.name); x.onclick = () => show(p.a, p.b, p.id); $("presets").append(x); }
+for (const id of ["a", "b"]) $(id).addEventListener("change", () => show(+$("a").value, +$("b").value));
+const fromHash = () => { const p = D.presets.find(q => "#" + q.id === location.hash) || D.presets[0]; show(p.a, p.b, null); };
+fromHash(); addEventListener("hashchange", fromHash);
+for (const e of ["plotly_hover", "plotly_click"]) $("heat").on(e, d => { const p = d.points.find(q => q.curveNumber === 0); if (p) { sel = [p.pointIndex[0], p.pointIndex[1]]; ring(); } });
+for (const id of ["sigma", "shuffle"]) $(id).addEventListener("input", drawPath);
+$("views").addEventListener("change", e => { if (e.target.name === "view") drawPath(); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { drawHeat(); drawPath(); });
+}
+</script>
+</body>
+</html>

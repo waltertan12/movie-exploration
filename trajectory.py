@@ -45,11 +45,6 @@ def prepare(name: str, a) -> tuple[dict, np.ndarray, np.ndarray]:
                 speed=core.speed(x).tolist(), speed_shuffled=core.speed(x[order]).tolist()), x, mean
 
 
-def pack(x: np.ndarray) -> str:
-    """Vectors as signed bytes, so the page can draw exact heatmaps for any pair of films at any smoothing."""
-    return base64.b64encode(np.round(x / np.abs(x).max() * 127).astype(np.int8).tobytes()).decode()
-
-
 def compare(a: np.ndarray, b: np.ndarray) -> list:
     """All scores for two timelines. The curve and the snapped path are packed, since a page can hold thousands of pairs."""
     snapped, path = core.snap(a, b)
@@ -83,7 +78,7 @@ def build(names: list[str], a) -> tuple[Path, list]:
     else:
         packed = xs
     for m, x in zip(movies, packed):
-        m["vectors"] = pack(x)
+        m["vectors"] = page.pack(x)
     name = a.out or ("compare_" if len(movies) > 1 else "") + "_vs_".join(m["title"] for m in movies)[:100]
     out = ROOT / "out" / (re.sub(r"[^\w-]+", "_", name).strip("_") + ("_SYNTHETIC" if a.synthetic_vectors else "") + ".html")
     out.parent.mkdir(exist_ok=True)

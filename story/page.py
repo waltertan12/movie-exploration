@@ -1,9 +1,17 @@
 """Write the single-file, offline story-path page. Usage: write_page(data, Path("out.html"))."""
+import base64
 import json
 import re
 from pathlib import Path
 
+import numpy as np
+
 TEMPLATE = Path(__file__).with_name("page.template.html")
+
+
+def pack(x: np.ndarray) -> str:
+    """Vectors as signed bytes, so the page can draw exact heatmaps for any pair of films at any smoothing."""
+    return base64.b64encode(np.round(x / np.abs(x).max() * 127).astype(np.int8).tobytes()).decode()
 
 
 def _json_for_script(data: dict) -> str:
